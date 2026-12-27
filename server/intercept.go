@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/Autumn-27/artex/db"
 	"github.com/Autumn-27/artex/guard"
@@ -372,7 +373,8 @@ func (s *Server) interceptHistory(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 400, err.Error())
 		return
 	}
-	if q.Get("page") == "" && q.Get("size") == "" && filter == (db.InterceptApprovalFilter{}) {
+	summary := q.Get("view") == "summary"
+	if !summary && q.Get("page") == "" && q.Get("size") == "" && filter == (db.InterceptApprovalFilter{}) {
 		items, err := pg.ListAllIntercepts(200)
 		if err != nil {
 			writeErr(w, 500, err.Error())
@@ -393,7 +395,35 @@ func (s *Server) interceptHistory(w http.ResponseWriter, r *http.Request) {
 	if items == nil {
 		items = []db.InterceptApprovalRow{}
 	}
-	writeJSON(w, 200, map[string]any{"items": approvalRowDTOs(items), "total": total, "page": page, "page_size": size})
+	var responseItems any
+	if summary {
+		responseItems = summarizeApprovalHistory(items)
+	} else {
+		responseItems = approvalRowDTOs(items)
+	}
+	writeJSON(w, 200, map[string]any{"items": responseItems, "total": total, "page": page, "page_size": size})
+}
+
+type approvalHistorySummary struct {
+	ID        int64      `json:"id"`
+	Status    string     `json:"status"`
+	DecidedBy string     `json:"decided_by"`
+	CreatedAt time.Time  `json:"created_at"`
+	DecidedAt *time.Time `json:"decided_at"`
+}
+
+func summarizeApprovalHistory(rows []db.InterceptApprovalRow) []approvalHistorySummary {
+	summaries := make([]approvalHistorySummary, 0, len(rows))
+	for _, row := range rows {
+		summaries = append(summaries, approvalHistorySummary{
+			ID:        row.ID,
+			Status:    row.Status,
+			DecidedBy: row.DecidedBy,
+			CreatedAt: row.CreatedAt,
+			DecidedAt: row.DecidedAt,
+		})
+	}
+	return summaries
 }
 
 func interceptFilterParams(q url.Values) (db.InterceptApprovalFilter, error) {

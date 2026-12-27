@@ -30,6 +30,32 @@ func TestInterceptFilterParamsDecidedBy(t *testing.T) {
 	}
 }
 
+func TestApprovalHistorySummaryOmitsSensitiveFields(t *testing.T) {
+	rows := []db.InterceptApprovalRow{{InterceptPending: db.InterceptPending{
+		ID: 7, Status: "denied", DecidedBy: "human",
+		ToolInput: json.RawMessage(`{"internal":"fixture"}`), Reason: "internal reason",
+	}}}
+	data, err := json.Marshal(summarizeApprovalHistory(rows))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var public []map[string]json.RawMessage
+	if err := json.Unmarshal(data, &public); err != nil {
+		t.Fatal(err)
+	}
+	if len(public) != 1 || len(public[0]) != 5 {
+		t.Fatalf("unexpected summary shape: %s", data)
+	}
+	for _, key := range []string{"id", "status", "decided_by", "created_at", "decided_at"} {
+		if _, ok := public[0][key]; !ok {
+			t.Fatalf("expected %s in summary: %s", key, data)
+		}
+	}
+	if string(public[0]["status"]) != `"denied"` || string(public[0]["decided_by"]) != `"human"` {
+		t.Fatalf("recorded outcome and actor must be preserved: %s", data)
+	}
+}
+
 // Drives every real writer (rule/model log, HTTP decide, timeout, cancellation)
 // and reads the actor back through the HTTP lists.
 func TestInterceptDecidedByHTTP(t *testing.T) {

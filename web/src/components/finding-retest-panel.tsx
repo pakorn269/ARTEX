@@ -20,16 +20,8 @@ import { intlLocale, t } from "@/i18n";
 import { api } from "@/lib/api";
 import { POLL, refreshQueries, writeQueryData } from "@/lib/query/client";
 import { queryKeys } from "@/lib/query/keys";
+import { retestStatusLabels, retestVerdictLabels } from "@/lib/status";
 import type { FindingRetest } from "@/lib/types";
-
-const statusLabels = {
-  pending: t("Waiting to start"),
-  running: t("Retesting"),
-  completed: t("Completed"),
-  failed: t("Retest failed"),
-  stopped: t("Stopped"),
-};
-const verdictLabels = { reproduced: t("Still reproducible"), fixed: t("Fixed"), inconclusive: t("Inconclusive") };
 
 function active(r: FindingRetest) {
   return r.status === "pending" || r.status === "running";
@@ -124,8 +116,8 @@ export function FindingRetestPanel({
                     variant={item.status === "completed" && item.verdict === "reproduced" ? "destructive" : "secondary"}
                   >
                     {item.status === "completed" && item.verdict
-                      ? verdictLabels[item.verdict]
-                      : statusLabels[item.status]}
+                      ? retestVerdictLabels[item.verdict]
+                      : retestStatusLabels[item.status]}
                   </Badge>
                   <span className="text-muted-foreground text-xs">
                     #{item.id} · {new Date(item.created_at).toLocaleString(intlLocale)}

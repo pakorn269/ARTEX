@@ -136,6 +136,45 @@ test("static export remains English and unknown keys fall back safely", async ()
   assert.equal(api.t("Unknown {value}", { value: 3 }), "Unknown 3");
 });
 
+test("Thai browser tags and saved English preferences select the requested locale", async () => {
+  for (const tag of ["th", "th-TH"]) {
+    const { api, document } = await load({ languages: [tag, "en-US"] });
+    assert.equal(api.locale, "th-TH");
+    assert.equal(api.intlLocale, "th-TH");
+    assert.equal(document.documentElement.lang, "th-TH");
+    assert.equal(api.t("Dashboard"), "แดชบอร์ด");
+    assert.equal(api.t("System settings"), "การตั้งค่าระบบ");
+    assert.equal(api.t("Save"), "บันทึก");
+    assert.equal(api.t("Save failed: {error}", { error: api.t("task not found") }), "บันทึกไม่สำเร็จ: ไม่พบงาน");
+    assert.equal(api.t("Untranslated detail"), "Untranslated detail");
+  }
+  for (const saved of ["en", "en-US"]) {
+    const { api, document } = await load({ saved, languages: ["th-TH"] });
+    assert.equal(api.intlLocale, "en-US");
+    assert.equal(document.documentElement.lang, "en-US");
+    assert.equal(api.t("Dashboard"), "Dashboard");
+  }
+});
+
+test("switching to Thai saves the preference and reloads once", async () => {
+  const state = await load();
+  state.api.setLocale("th-TH");
+  assert.deepEqual(state.writes, [["artex.locale", "th-TH"]]);
+  assert.equal(state.reloads(), 1);
+});
+
+test("Thai dates use Buddhist years, 24-hour time, and locale-ordered UTC chart labels", async () => {
+  const { api } = await load({ saved: "th-TH" });
+  const source = readFileSync(new URL("../src/lib/format.ts", import.meta.url), "utf8");
+  const formatCode = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const format = {};
+  vm.runInNewContext(formatCode, { exports: format, require: () => api });
+  assert.match(format.formatShortDateTime("2026-11-26T14:03:22", { year: true }), /^26\/11\/69[, ]+14:03:22$/);
+  assert.equal(format.formatUtcDay("2026-11-26"), "26/11");
+});
+
 test("saved Chinese preference wins and sets the document and Intl locale", async () => {
   const { api, document } = await load({ saved: "zh-CN", languages: ["tr-TR"] });
   assert.equal(api.locale, "zh-CN");
@@ -338,7 +377,7 @@ test("only the active locale's dictionary is loaded", async () => {
 test("a dictionary that fails to load leaves the UI in English", async () => {
   const { api, document } = await load({ saved: "fr", offline: true });
   assert.equal(api.locale, "fr");
-  assert.equal(document.documentElement.lang, "en");
+  assert.equal(document.documentElement.lang, "en-US");
   assert.equal(api.t("Language"), "Language");
   assert.equal(api.t("{count} tasks", { count: 3 }), "3 tasks");
 });

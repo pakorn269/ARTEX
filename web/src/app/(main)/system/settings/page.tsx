@@ -404,7 +404,7 @@ export default function SystemSettingsPage() {
   const braveNeedsKey = webSearch && backend === "brave-free" && !braveKeySet;
 
   return (
-    <div className="flex flex-1 flex-col gap-4 md:gap-6">
+    <div className="flex min-w-0 flex-1 flex-col gap-4 md:gap-6">
       <div>
         <h1 className="text-xl font-semibold tracking-tight">{t("System settings")}</h1>
         <p className="text-muted-foreground text-sm">{t("Global runtime switches")}</p>
@@ -474,8 +474,8 @@ export default function SystemSettingsPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-            <div className="flex items-end gap-2">
-              <div className="flex flex-1 flex-col gap-1.5">
+            <div className="flex flex-wrap items-end gap-2">
+              <div className="flex min-w-28 flex-1 flex-col gap-1.5">
                 <Label htmlFor="traffic-retention" className="text-sm font-normal text-muted-foreground">
                   {t("Retention (days)")}
                 </Label>
@@ -798,7 +798,7 @@ export default function SystemSettingsPage() {
                     webSearchSave.mutate({ web_search_backend: v });
                   }}
                 >
-                  <SelectTrigger className="w-48 shrink-0">
+                  <SelectTrigger className="w-full sm:w-48">
                     <SelectValue placeholder={t("Choose a source")} />
                   </SelectTrigger>
                   <SelectContent>
@@ -1090,7 +1090,7 @@ export default function SystemSettingsPage() {
               {t("Send mode")}
             </Label>
             <Select value={sendMode} onValueChange={(v) => setChatSendMode(v as ChatSendMode)}>
-              <SelectTrigger id="chat-send-mode" className="w-72">
+              <SelectTrigger id="chat-send-mode" className="w-full sm:max-w-72">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

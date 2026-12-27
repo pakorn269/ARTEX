@@ -1,4 +1,8 @@
 {
+  "Remediation status": "修复状态",
+  "Retest history": "复测历史",
+  "Recent approvals across all companies": "所有公司的近期审批",
+  "View audit records": "查看审计记录",
   "- removed": "- 删除",
   "-1 = a broken stream goes straight to the outer intent rerun": "-1 = 断流直接交给外层的意图重跑",
   "-1 = hand the empty response through as-is": "-1 = 空响应直接原样交出",

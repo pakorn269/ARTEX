@@ -37,6 +37,8 @@ ARTEX is an offensive-security tool. Test only against:
 
 Testing, scanning, or exploiting third-party systems without explicit authorization is strictly prohibited. Reports that violate this principle may be closed without action.
 
+For defensive reporting and review, document the authorized scope in writing, record required human approvals, and retain access-controlled audit records. The [Thai defensive reporting policy](docs/defensive-reporting-policy-th.md) defines the required approval and audit information and links to a synthetic report example.
+
 ## Trusted Inputs and Scope Enforcement
 
 ARTEX trusts the scanner output file (`output.json`) that `ingest_bbot` reads. The `scope_distance` field carried on scope-relevant events is the scanner's own verdict and is ingested as-is: an event the scanner marks in scope (per its own `-s`/`--no-scope` configuration) is treated as in scope without being re-checked against ARTEX's rule set.

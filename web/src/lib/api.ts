@@ -1848,6 +1848,10 @@ export const api = {
       `/intercept/history/${id}/execution${conversationId ? `?conversation=${conversationId}` : ""}`,
     ),
   interceptDetail: (id: number) => get<InterceptDetail>(`/intercept/history/${id}`),
+  approvalHistorySummary: () =>
+    get<{ items: Pick<InterceptApprovalRow, "id" | "status" | "decided_by" | "created_at" | "decided_at">[] }>(
+      "/intercept/history?page=1&size=6&view=summary",
+    ).then((r) => arr(r.items)),
   interceptHistory: () => get<{ items: InterceptApprovalRow[] }>("/intercept/history").then((r) => arr(r.items)),
   interceptHistoryPage: (page = 1, size = 20, filter: InterceptApprovalFilter = {}) =>
     get<{ items: InterceptApprovalRow[]; total?: number }>(

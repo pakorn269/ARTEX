@@ -23,12 +23,13 @@ import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } f
 import { Progress } from "@/components/ui/progress";
 import { t } from "@/i18n";
 import { api } from "@/lib/api";
-import { formatTokens } from "@/lib/format";
+import { formatUtcDay, formatTokens } from "@/lib/format";
 import { setVisibleInterval } from "@/lib/polling";
 import type { Activity } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useActiveCompany } from "@/stores/company/company-store";
 
+import { DefensiveOverview } from "./_components/defensive-overview";
 import { dashboardPageReducer, initialDashboardPageState } from "./_state/dashboard-page.reducer";
 import { dailyTokensNew, dailyTokensOld, firstTokenDay } from "./_state/token-chart";
 
@@ -102,7 +103,7 @@ function SectionTitle({
   sub?: React.ReactNode;
 }) {
   return (
-    <div className="mb-3 flex items-center justify-between">
+    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
       <div className="flex items-center gap-1.5 text-xs font-semibold">
         <Icon className="size-3.5 text-muted-foreground" />
         {children}
@@ -439,7 +440,7 @@ export default function DashboardPage() {
   // ── render ────────────────────────────────────────────────────────────────
 
   return (
-    <div className="flex flex-1 flex-col gap-4 pb-6">
+    <div className="flex min-w-0 flex-1 flex-col gap-4 pb-6">
       {/* ── Header ── */}
       <div>
         <div>
@@ -447,6 +448,8 @@ export default function DashboardPage() {
           <p className="text-xs text-muted-foreground">{t("System-wide status · live refresh")}</p>
         </div>
       </div>
+
+      <DefensiveOverview company={company} />
 
       {/* ── Row 1: 5 stat cards ── */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
@@ -641,7 +644,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Body: metrics left + bar chart right */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[220px_1fr]">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
           {/* Left: key metrics */}
           <div className="flex flex-col gap-4">
             {/* Total */}
@@ -720,7 +723,7 @@ export default function DashboardPage() {
           {/* Right: daily bar chart */}
           <div className="flex min-h-0 flex-col">
             <div className="mb-2 flex items-center justify-between">
-              <div className="flex gap-3 text-[9px] text-muted-foreground">
+              <div className="flex flex-wrap gap-x-3 gap-y-1 text-[9px] text-muted-foreground">
                 {(["input", "output", "cacheRead"] as const).map((k) => (
                   <span key={k} className="flex items-center gap-1">
                     <span
@@ -731,7 +734,7 @@ export default function DashboardPage() {
                   </span>
                 ))}
               </div>
-              <div className="flex gap-0.5 rounded-md border bg-muted/30 p-0.5">
+              <div className="flex flex-wrap gap-0.5 rounded-md border bg-muted/30 p-0.5">
                 {(
                   [
                     { days: 7, label: t("7d") },
@@ -772,6 +775,7 @@ export default function DashboardPage() {
                   <CartesianGrid vertical={false} />
                   <XAxis
                     dataKey="date"
+                    tickFormatter={formatUtcDay}
                     tickLine={false}
                     axisLine={false}
                     tick={{ fontSize: 10 }}
@@ -790,6 +794,7 @@ export default function DashboardPage() {
                     content={
                       <ChartTooltipContent
                         indicator="line"
+                        labelFormatter={(day) => formatUtcDay(String(day))}
                         formatter={(value, name) => (
                           <div className="flex w-full items-center justify-between gap-4">
                             <span>

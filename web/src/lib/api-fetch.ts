@@ -24,11 +24,12 @@ export class ForbiddenError extends ApiError {
   }
 }
 
-// Return the server's error message, or the fallback.
+// Known error messages use the UI dictionary. Unrecognized details are
+// preserved for diagnosis. An empty or non-JSON response uses the fallback.
 export async function errorMessage(r: Response, fallback: string): Promise<string> {
   try {
     const payload = (await r.json()) as { error?: unknown };
-    if (typeof payload.error === "string" && payload.error.trim()) return payload.error.trim();
+    if (typeof payload.error === "string" && payload.error.trim()) return t(payload.error.trim());
   } catch {
     // Keep the fallback.
   }

@@ -10,6 +10,15 @@
 
 @custom-variant dark (&:is(.dark *));
 
+@font-face {
+  font-family: "Noto Sans Thai";
+  src: url("/fonts/noto-sans-thai/noto-sans-thai-thai-wght-normal.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0E01-0E5B, U+25CC;
+}
+
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -139,6 +148,13 @@ These serve as the fallback; there is no separate default.css file. */
   }
   html {
     @apply font-sans;
+  }
+
+  html:lang(th) body {
+    font-family: "Noto Sans Thai", var(--font-sans), system-ui, sans-serif;
+    line-height: 1.6;
+    word-break: normal;
+    overflow-wrap: anywhere;
   }
 }
 

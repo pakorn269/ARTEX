@@ -837,6 +837,17 @@ export const findings: Finding[] = [
     task_description: "External penetration of the Acme official site and admin",
     ts: T("2026-11-14T00:20:00Z"),
   },
+  {
+    id: "sim-03",
+    vulnclass: "Sensitive data in logs",
+    name: "ข้อมูลลับของเซสชันในบันทึกระบบ (SIM-03 · ข้อมูลจำลอง)",
+    severity: "medium",
+    status: "fixed",
+    summary: "บันทึกสมมติเคยเก็บค่าโทเคนเซสชัน ผู้มีสิทธิ์อ่านบันทึกอาจเห็นข้อมูลที่ไม่จำเป็น",
+    evidence: "หลักฐานจำลองอ้างอิง REF-SIM-03 ผลตรวจซ้ำไม่พบค่าโทเคนในบันทึก",
+    report: "## แนวทางแก้ไข\n\nเลือกเฉพาะฟิลด์ที่จำเป็น ตัดค่าลับก่อนเขียนบันทึก และตรวจด้วยข้อมูลจำลองว่ารหัสคำขอ เวลา และผลลัพธ์ยังอยู่ครบ",
+    ts: T("2026-12-25T04:30:00Z"),
+  },
 ];
 
 // ── Exploration graph (active task) ──────────────────────────────────────────
@@ -3677,6 +3688,21 @@ export const interceptHistory: InterceptApprovalRow[] = [
     rule_name: "",
   },
 ];
+
+interceptHistory.push({
+  id: 203,
+  agent_name: "fixture-reviewer",
+  tool_name: "Report review",
+  tool_input: {},
+  status: "allowed",
+  decided_by: "human",
+  reason: "ข้อมูลจำลอง AUD-SIM-004 ผู้ตรวจสอบทบทวนผลตรวจซ้ำและอนุมัติให้ปิด SIM-03",
+  created_at: T("2026-12-27T03:15:00Z"),
+  decided_at: T("2026-12-27T03:20:00Z"),
+  conv_title: "",
+  conv_agent_key: "",
+  rule_name: "",
+});
 
 // Approval detail fixtures use harmless report-writing examples.
 interceptHistory.unshift({

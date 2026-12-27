@@ -37,6 +37,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { t } from "@/i18n";
+import { approvalActorLabels } from "@/lib/status";
 import { api } from "@/lib/api";
 import { approvalArgumentsPreview, approvalCommand, approvalReason, approvalTitle } from "@/lib/approval-presentation";
 import { formatShortDateTime } from "@/lib/format";
@@ -119,14 +120,6 @@ function StatusBadge({ status }: { status: string }) {
   return <Badge variant={variant}>{labels[status] ?? status}</Badge>;
 }
 
-const decidedByLabels: Record<string, string> = {
-  human: t("Human"),
-  rule: t("Rule"),
-  model: t("Model"),
-  system: t("System"),
-  turbo: t("Turbo"),
-};
-
 // decided_by is shown exactly as stored, so a row always sits under the
 // "Decided by" filter option matching its badge. A decided row without an actor
 // predates the column: it reads "Legacy" and matches no option.
@@ -144,11 +137,11 @@ function DecidedByBadge({ row }: { row: InterceptApprovalRow }) {
   if (row.decided_by === "turbo") {
     return (
       <Badge variant="outline" className="border-amber-500/50 text-amber-700 dark:text-amber-300">
-        {decidedByLabels.turbo}
+        {approvalActorLabels.turbo}
       </Badge>
     );
   }
-  return <Badge variant="outline">{decidedByLabels[row.decided_by] ?? row.decided_by}</Badge>;
+  return <Badge variant="outline">{approvalActorLabels[row.decided_by] ?? row.decided_by}</Badge>;
 }
 
 const riskLabels: Record<InterceptRisk["level"], string> = { low: t("Low"), medium: t("Medium"), high: t("High") };

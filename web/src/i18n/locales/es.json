@@ -1,4 +1,8 @@
 {
+  "Remediation status": "Estado de corrección",
+  "Retest history": "Historial de verificaciones",
+  "Recent approvals across all companies": "Aprobaciones recientes de todas las empresas",
+  "View audit records": "Ver registros de auditoría",
   "- removed": "- eliminado",
   "-1 = a broken stream goes straight to the outer intent rerun": "-1 = un stream roto pasa directamente a la nueva ejecución externa de la intención",
   "-1 = hand the empty response through as-is": "-1 = se reenvía la respuesta vacía tal cual",
