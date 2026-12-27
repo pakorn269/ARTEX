@@ -827,7 +827,7 @@ export default function SystemSettingsPage() {
             {webSearch && backend === "brave-free" && (
               <div className="flex flex-col gap-2">
                 <Label htmlFor="brave-key" className="text-sm font-normal text-muted-foreground">
-                  Brave Search API Key
+                  {t("Brave Search API Key")}
                   {braveKeySet && <span className="ms-2 text-xs text-emerald-500">{t("Configured")}</span>}
                 </Label>
                 <div className="flex items-center gap-2">
@@ -866,7 +866,7 @@ export default function SystemSettingsPage() {
             {webSearch && backend === "tavily" && (
               <div className="flex flex-col gap-2">
                 <Label htmlFor="tavily-key" className="text-sm font-normal text-muted-foreground">
-                  Tavily Search API Key
+                  {t("Tavily Search API Key")}
                   {tavilyKeySet && <span className="ms-2 text-xs text-emerald-500">{t("Configured")}</span>}
                 </Label>
                 <div className="flex items-center gap-2">

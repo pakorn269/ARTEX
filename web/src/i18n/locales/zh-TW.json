@@ -1,4 +1,8 @@
 {
+  "Brave Search API Key": "Brave 搜尋 API 金鑰",
+  "Tavily Search API Key": "Tavily 搜尋 API 金鑰",
+  "Custom gateway headers (optional)": "自訂閘道標頭（選填）",
+  "Clear saved custom headers": "清除已儲存的自訂標頭",
   "Remediation status": "修正狀態",
   "Retest history": "複測紀錄",
   "Recent approvals across all companies": "所有公司的近期核准紀錄",

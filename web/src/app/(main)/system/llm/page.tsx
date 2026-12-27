@@ -774,7 +774,7 @@ function ProfileSheet({
 
           {format === "bedrock-gateway" && (
             <div className="grid gap-2">
-              <Label htmlFor="p-custom-headers">Custom gateway headers (optional)</Label>
+              <Label htmlFor="p-custom-headers">{t("Custom gateway headers (optional)")}</Label>
               <textarea
                 id="p-custom-headers"
                 className="min-h-20 w-full rounded-md border bg-background px-3 py-2 font-mono text-sm"
@@ -794,7 +794,7 @@ function ProfileSheet({
                     checked={clearCustomHeaders}
                     onChange={(e) => dispatch({ type: "clearCustomHeadersChanged", clear: e.target.checked })}
                   />
-                  Clear saved custom headers
+                  {t("Clear saved custom headers")}
                 </label>
               )}
             </div>

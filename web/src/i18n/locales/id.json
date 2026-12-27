@@ -1,4 +1,8 @@
 {
+  "Brave Search API Key": "Kunci API Brave Search",
+  "Tavily Search API Key": "Kunci API Tavily Search",
+  "Custom gateway headers (optional)": "Header gateway kustom (opsional)",
+  "Clear saved custom headers": "Hapus header kustom yang tersimpan",
   "Remediation status": "Status perbaikan",
   "Retest history": "Riwayat pengujian ulang",
   "Recent approvals across all companies": "Persetujuan terbaru di semua perusahaan",

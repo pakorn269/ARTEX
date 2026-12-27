@@ -1,4 +1,8 @@
 {
+  "Brave Search API Key": "Khóa API tìm kiếm Brave",
+  "Tavily Search API Key": "Khóa API tìm kiếm Tavily",
+  "Custom gateway headers (optional)": "Tiêu đề cổng tùy chỉnh (không bắt buộc)",
+  "Clear saved custom headers": "Xóa tiêu đề tùy chỉnh đã lưu",
   "Remediation status": "Trạng thái khắc phục",
   "Retest history": "Lịch sử kiểm tra lại",
   "Recent approvals across all companies": "Phê duyệt gần đây của tất cả công ty",
