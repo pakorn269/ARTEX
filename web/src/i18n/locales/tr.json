@@ -1,4 +1,8 @@
 {
+  "Brave Search API Key": "Brave Arama API anahtarı",
+  "Tavily Search API Key": "Tavily Arama API anahtarı",
+  "Custom gateway headers (optional)": "Özel ağ geçidi başlıkları (isteğe bağlı)",
+  "Clear saved custom headers": "Kayıtlı özel başlıkları temizle",
   "Remediation status": "Düzeltme durumu",
   "Retest history": "Yeniden test geçmişi",
   "Recent approvals across all companies": "Tüm şirketlerin son onay kayıtları",

@@ -66,7 +66,14 @@ async function labContext(browser, origin, token) {
       return reply(401, { error: "unauthorized" });
     }
     if (method !== "GET") return reply(403, { error: "forbidden" });
-    if (api === "/settings") return reply(200, { traffic_retention_days: 7, traffic_capture: true });
+    if (api === "/settings") {
+      return reply(200, {
+        traffic_retention_days: 7,
+        traffic_capture: true,
+        web_search_enabled: true,
+        web_search_backend: "brave-free",
+      });
+    }
     if (api === "/exploration/findings") {
       return reply(200, url.searchParams.has("page") ? { items: [finding], total: 1, page: 1, page_size: 6 } : [finding]);
     }
@@ -94,11 +101,18 @@ async function main() {
     for (const token of [null, "lab-expired"]) {
       const { context, calls } = await labContext(browser, origin, token);
       const page = await context.newPage();
+      page.setDefaultTimeout(8000);
       await page.goto(`${origin}/dashboard/`);
       await page.getByRole("heading", { name: "เข้าสู่ระบบ" }).waitFor();
       assert.equal(await page.evaluate(() => localStorage.getItem("artex_token")), null);
       if (token === null) {
         assert.ok(calls.every(({ api }) => api === "/auth/status"));
+        await page.getByRole("button", { name: "ข้อกำหนดการใช้งาน", exact: true }).click();
+        const terms = page.getByRole("dialog", { name: "ข้อกำหนดการใช้งานและข้อจำกัดความรับผิดของ ARTEX" });
+        await terms.getByRole("heading", { name: /ขอบเขตการใช้งานที่อนุญาต/ }).waitFor();
+        await terms.getByRole("heading", { name: /การแก้ไขข้อกำหนดและการตีความ/ }).waitFor({ state: "attached" });
+        assert.doesNotMatch(await terms.textContent(), /Article [1-8]|Strictly forbidden/);
+        await page.keyboard.press("Escape");
         await page.locator("select").selectOption("en");
         await page.getByRole("heading", { name: "Sign in" }).waitFor();
         assert.equal(await page.evaluate(() => document.documentElement.lang), "en-US");
@@ -133,6 +147,7 @@ async function main() {
       has: page.getByRole("heading", { name: "รายงานฉบับละเอียด" }),
     });
     await report.getByRole("heading", { name: "แนวทางแก้ไข" }).waitFor();
+    await report.getByText("ข้อความคัดย่อ HTTP เป็นส่วนหนึ่งของเนื้อหารายงาน").waitFor();
     await report.getByRole("button", { name: "ดูต้นฉบับ" }).click();
     assert.match(await report.locator("pre").textContent(), /## แนวทางแก้ไข/);
     await report.getByRole("button", { name: "ดูตัวอย่าง" }).click();
@@ -145,6 +160,9 @@ async function main() {
     }
     await page.goto(`${origin}/system/settings/`);
     const retention = page.locator('[data-slot="card"]').filter({ has: page.locator("#traffic-retention") });
+    await retention.getByText("ระยะเวลาเก็บทราฟฟิก", { exact: true }).waitFor();
+    await page.getByText("เชื่อมหลักฐานทราฟฟิกอัตโนมัติ", { exact: true }).waitFor();
+    await page.getByText("คีย์ API สำหรับค้นหาของ Brave", { exact: true }).waitFor();
     await retention.locator("#traffic-retention").fill("14");
     await retention.getByRole("button", { name: "บันทึก", exact: true }).click();
     await page.getByText(/บันทึกไม่สำเร็จ: คุณไม่มีสิทธิ์ดำเนินการนี้/).waitFor();

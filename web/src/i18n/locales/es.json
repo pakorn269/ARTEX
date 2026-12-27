@@ -1,4 +1,8 @@
 {
+  "Brave Search API Key": "Clave de API de búsqueda de Brave",
+  "Tavily Search API Key": "Clave de API de búsqueda de Tavily",
+  "Custom gateway headers (optional)": "Cabeceras personalizadas de la pasarela (opcional)",
+  "Clear saved custom headers": "Borrar las cabeceras personalizadas guardadas",
   "Remediation status": "Estado de corrección",
   "Retest history": "Historial de verificaciones",
   "Recent approvals across all companies": "Aprobaciones recientes de todas las empresas",

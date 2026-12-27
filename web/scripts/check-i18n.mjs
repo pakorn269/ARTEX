@@ -32,9 +32,19 @@ function walk(dir) {
 walk(join(root, "src"));
 
 const calls = new Map();
+const thaiRequiredKeys = new Map();
+const thaiRequiredPaths = [
+  "src/app/(auth)/",
+  "src/app/(main)/dashboard/",
+  "src/app/(main)/_components/sidebar/",
+  "src/components/read-error-notice.tsx",
+  "src/lib/finding-report.ts",
+];
 for (const file of files) {
+  const relative = file.slice(root.length + 1).replaceAll("\\", "/");
   for (const key of literalTranslationKeys(file, readFileSync(file, "utf8"))) {
-    if (!calls.has(key)) calls.set(key, file.slice(root.length + 1));
+    if (!calls.has(key)) calls.set(key, relative);
+    if (thaiRequiredPaths.some((source) => relative.startsWith(source))) thaiRequiredKeys.set(key, relative);
   }
 }
 
@@ -45,10 +55,12 @@ const allKeys = new Set(
 );
 if (!dictionaries.length) errors.push("No locale dictionaries found");
 for (const [name, dict] of dictionaries) {
-  const keys = partialLocales.has(name) ? Object.keys(dict) : new Set([...allKeys, ...calls.keys()]);
+  const isPartial = partialLocales.has(name);
+  const keys = isPartial ? new Set([...Object.keys(dict), ...thaiRequiredKeys.keys()]) : new Set([...allKeys, ...calls.keys()]);
   for (const key of keys) {
     if (!Object.hasOwn(dict, key)) {
-      errors.push(`${name}: missing ${JSON.stringify(key)} (${calls.get(key) ?? "dictionary parity"})`);
+      const source = (isPartial ? thaiRequiredKeys : calls).get(key) ?? "dictionary parity";
+      errors.push(`${name}: missing ${JSON.stringify(key)} (${source})`);
       continue;
     }
     const value = dict[key];
@@ -61,8 +73,8 @@ for (const [name, dict] of dictionaries) {
     }
   }
   console.log(
-    partialLocales.has(name)
-      ? `i18n: checked formatting for ${Object.keys(dict).length} ${name} entries; missing keys fall back to English`
+    isPartial
+      ? `i18n: ${Object.keys(dict).length} ${name} entries, including ${thaiRequiredKeys.size} required UI keys and ${[...allKeys].filter((key) => Object.hasOwn(dict, key)).length}/${allKeys.size} shared keys`
       : `i18n: ${calls.size} literal keys checked against ${Object.keys(dict).length} ${name} entries`,
   );
 }

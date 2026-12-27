@@ -7,7 +7,7 @@ export function ReadErrorNotice({ error, onRetry }: { error: Error | null; onRet
   return (
     <div className="flex items-center justify-between gap-3 text-destructive text-sm">
       <span role="alert" className="wrap-anywhere">
-        {t("Load failed: {error}", { error: error?.message ?? "" })}
+        {t("Load failed: {error}", { error: error ? t(error.message) : "" })}
       </span>
       <Button variant="outline" size="sm" onClick={onRetry}>
         {t("Retry")}

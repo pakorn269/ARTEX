@@ -39,10 +39,12 @@ additional translations for current functionality and normalized UI terminology.
 This only localizes interface text; backend data, user content, model responses,
 protocol identifiers and tool output are not rewritten.
 
-The Thai dictionary covers navigation, Dashboard, common Settings content,
-authentication controls and shared UI messages. Missing Thai entries fall back
-to English. The checker validates all Thai entries for duplicates and formatting
-without requiring entries outside this scope.
+The Thai dictionary covers authentication, Dashboard, shared controls, and the
+main reporting, audit, notification, and task-management workflows. Missing
+interface entries use English. The checker requires Thai entries for literal
+strings in authentication, Dashboard, the sidebar, and shared report and read
+error text. It also checks the formatting and placeholders of every Thai entry
+and reports coverage against the shared catalog.
 
 The Vietnamese dictionary was translated from the English source keys by a
 native Vietnamese speaker, with terminology normalized to the terms Vietnamese
