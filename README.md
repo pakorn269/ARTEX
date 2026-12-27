@@ -20,9 +20,21 @@ and every finding stays bound to the assets and HTTP traffic that prove it.
 
 [Quick start](#quick-start) · [Install guide](INSTALL.md) · [Screenshots](#screenshots) · [How it works](#how-it-works) · [Installation](#installation) · [Configuration](#configuration) · [Security](SECURITY.md)
 
+[README ภาษาไทย](README.th.md) · [คู่มือใช้งานภาษาไทย](docs/localization-th.md)
+
 [![Join us on Discord](https://img.shields.io/badge/JOIN%20US%20ON-DISCORD-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/VKyvMTcgXh) [![Follow me on X](web/public/x-badge-big.svg)](https://x.com/racem_m3lm)
 
 </div>
+
+## Defensive reporting portfolio
+
+This fork adds a Thai/US English interface, a remediation dashboard with recorded retests and approval history, and a defensive report written from synthetic data. The portfolio edition is a standalone, read-only demonstration with the matching source included. The Lab exercises the production frontend build against synthetic HTTP responses on loopback.
+
+[Portfolio and release guide](portfolio/README.md) · [Synthetic vulnerability report](docs/examples/vulnerability-report-th.md) · [Thai reporting policy](docs/defensive-reporting-policy-th.md)
+
+![Thai remediation dashboard showing a fixed finding and a recorded human approval](docs/screenshots/dashboard-th.png)
+
+[Thai report screenshot](docs/screenshots/report-th.png) · [Offline demo screenshot](docs/screenshots/demo-th.png)
 
 ---
 

@@ -1,4 +1,8 @@
 {
+  "Remediation status": "Status perbaikan",
+  "Retest history": "Riwayat pengujian ulang",
+  "Recent approvals across all companies": "Persetujuan terbaru di semua perusahaan",
+  "View audit records": "Lihat catatan audit",
   "- removed": "- dihapus",
   "-1 = a broken stream goes straight to the outer intent rerun": "-1 = aliran yang terputus langsung diteruskan ke rerun intent luar",
   "-1 = hand the empty response through as-is": "-1 = respons kosong diteruskan apa adanya",

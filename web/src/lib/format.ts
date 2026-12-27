@@ -57,6 +57,19 @@ export function formatShortDateTime(
     day: "2-digit",
     hour: "2-digit",
     minute: "2-digit",
+    ...(intlLocale === "th-TH" ? { hourCycle: "h23", calendar: "buddhist" } : {}),
     ...(seconds ? { second: "2-digit" as const } : {}),
   });
+}
+
+const utcDayFormatter = new Intl.DateTimeFormat(intlLocale, {
+  day: "2-digit",
+  month: "2-digit",
+  timeZone: "UTC",
+});
+
+/** The dashboard groups daily totals by UTC. Display the same day in any timezone. */
+export function formatUtcDay(day: string): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  return Number.isNaN(date.valueOf()) ? day : utcDayFormatter.format(date);
 }

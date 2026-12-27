@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="th-TH">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+    <title>ARTEX · รายงานความปลอดภัย</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="demo.js" defer></script>
+  </head>
+  <body>
+    <header class="masthead">
+      <div class="shell bar">
+        <strong>ARTEX <span>/ Portfolio</span></strong>
+        <label class="language"><span data-copy="language">ภาษา</span>
+          <select id="language"><option value="th-TH" lang="th-TH">ไทย</option><option value="en-US" lang="en-US">English</option></select>
+        </label>
+      </div>
+    </header>
+    <main class="shell">
+      <header class="intro">
+        <p class="eyebrow" data-copy="scope">ข้อมูลจำลอง · อ่านอย่างเดียว</p>
+        <h1 data-copy="title">รายงานความปลอดภัย</h1>
+        <p data-copy="intro">ติดตามข้อค้นพบ การแก้ไข และหลักฐานการทบทวนของรายงาน SIM-SEC-001</p>
+      </header>
+      <dl id="metrics" class="metrics"></dl>
+      <div class="workspace">
+        <section class="panel" aria-labelledby="findings-title">
+          <h2 id="findings-title" data-copy="findings">ข้อค้นพบ</h2>
+          <ul id="findings" class="findings"></ul>
+        </section>
+        <section class="panel detail" id="report" aria-labelledby="report-title">
+          <p id="report-id" class="eyebrow"></p>
+          <h2 id="report-title" tabindex="-1"></h2>
+          <p id="report-badges" class="labels"></p>
+          <h3 data-copy="impact">ผลกระทบ</h3>
+          <p id="report-impact"></p>
+          <h3 data-copy="fix">แนวทางแก้ไข</h3>
+          <p id="report-fix"></p>
+        </section>
+      </div>
+      <section class="panel review" aria-labelledby="review-title">
+        <h2 id="review-title" data-copy="review">ประวัติการทบทวน</h2>
+        <ol id="history"></ol>
+      </section>
+    </main>
+    <footer class="shell footer">
+      <p data-copy="credit">ARTEX เริ่มพัฒนาโดย Autumn-27 และสานต่อโดยชุมชน BaaRai</p>
+      <p data-copy="warranty">เผยแพร่ภายใต้ AGPL-3.0 โดยไม่มีการรับประกัน</p>
+      <a href="LICENSE" data-copy="license">สัญญาอนุญาต</a>
+      <a href="source.zip" download data-copy="source">ดาวน์โหลดซอร์สโค้ด</a>
+      <a href="docs/examples/vulnerability-report-th.md" data-copy="fullReport">รายงานฉบับเต็ม</a>
+    </footer>
+  </body>
+</html>

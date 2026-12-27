@@ -59,7 +59,7 @@ const sources = {
 
 // browser loads the API client against a fake browser with a stored session.
 // respond(url, init) returns { status, body } for each request.
-function browser(respond, protocol = "https:") {
+function browser(respond, protocol = "https:", dictionary = {}) {
   const storage = new Map([["artex_token", "synthetic-session"]]);
   const window = { location: { protocol, href: "/tasks" } };
   const downloads = [];
@@ -129,7 +129,9 @@ function browser(respond, protocol = "https:") {
   };
   function require(name) {
     if (name in sources) return load(name);
-    if (name === "@/i18n") return { t: (key, vars) => key.replace(/\{(\w+)\}/g, (_, k) => String(vars?.[k])) };
+    if (name === "@/i18n") {
+      return { t: (key, vars) => (dictionary[key] ?? key).replace(/\{(\w+)\}/g, (token, k) => vars?.[k] ?? token) };
+    }
     if (name === "@/lib/mock/enabled") return { MOCK: false };
     if (name === "@/lib/mock/handler") return { mockHandle: () => assert.fail("unexpected mock request") };
     if (name === "@/lib/sse")
@@ -279,6 +281,15 @@ test("a 403 without a JSON body keeps the status-based message http() used", asy
     assert.equal(e.message, "POST /tasks: 403");
     return true;
   });
+});
+
+test("known API errors are localized and unknown details are preserved", async () => {
+  const dictionary = JSON.parse(readFileSync(new URL("../src/i18n/locales/th-TH.json", import.meta.url), "utf8"));
+  let error = "task not found";
+  const client = browser(() => ({ status: 404, body: JSON.stringify({ error }) }), "https:", dictionary);
+  await assert.rejects(() => client.http("/tasks/42"), { message: "ไม่พบงาน", status: 404 });
+  error = "request 42 was cancelled";
+  await assert.rejects(() => client.http("/tasks/42"), { message: error, status: 404 });
 });
 
 test("other errors from http() are unchanged", async () => {

@@ -77,7 +77,22 @@ const mockProfileTimeouts = new Map(D.llmProfiles.map((p) => [Number(p.id), p.re
 const mockTaskTemplates = structuredClone(D.taskTemplates);
 const mockTaskCategories = structuredClone(D.taskCategories);
 const mockConversations = structuredClone(D.conversations);
-const mockRetests: FindingRetest[] = [];
+const mockRetests: FindingRetest[] = [
+  {
+    id: 1,
+    finding_id: D.findings.findIndex(({ id }) => id === "sim-03") + 1,
+    conversation_id: null,
+    status: "completed",
+    verdict: "fixed",
+    notes: "ตรวจเฉพาะบันทึกจำลอง",
+    summary: "ไม่พบค่าโทเคนในบันทึกจำลอง ข้อมูลอ้างอิงเหตุการณ์ยังอยู่ครบ",
+    evidence: "REF-SIM-03",
+    error: "",
+    created_at: "2026-12-27T03:00:00Z",
+    started_at: "2026-12-27T03:01:00Z",
+    finished_at: "2026-12-27T03:15:00Z",
+  },
+];
 const mockRetestMessages: Record<number, Activity[]> = {};
 
 // ── related traffic evidence (finding traffic) ─────────────────────────────────────────────
@@ -2267,9 +2282,13 @@ function route(m: string, path: string, seg: string[], q: URLSearchParams, b: Re
         }));
     }
     // Global: with page/limit → a pagination object; otherwise a bare array (dashboard).
-    if (!q.has("page") && !q.has("limit")) return mockFindings.map(withFid);
+    const company = q.get("company");
+    if (!q.has("page") && !q.has("limit")) {
+      return mockApplyAssetScope(mockFindings, company ? `c:${company}` : null).map(withFid);
+    }
     const sev = { critical: 4, high: 3, medium: 2, low: 1 } as const;
-    const list = mockApplyAssetScope(mockFilterFindings(q), q.get("asset_scope"));
+    const companyFindings = mockApplyAssetScope(mockFilterFindings(q), company ? `c:${company}` : null);
+    const list = mockApplyAssetScope(companyFindings, q.get("asset_scope"));
     list.sort((a, b) =>
       q.get("sort") === "severity"
         ? sev[b.severity] - sev[a.severity] || +new Date(b.ts) - +new Date(a.ts)
@@ -2652,6 +2671,22 @@ function route(m: string, path: string, seg: string[], q: URLSearchParams, b: Re
         (!decidedBy || row.decided_by === decidedBy)
       );
     });
+    if (path === "/intercept/history" && q.get("view") === "summary") {
+      const page = Math.max(1, Number(q.get("page")) || 1);
+      const size = Math.min(100, Math.max(1, Number(q.get("size")) || 20));
+      const offset = (page - 1) * size;
+      const items = filtered
+        .sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id - a.id)
+        .slice(offset, offset + size)
+        .map(({ id, status, decided_by, created_at, decided_at }) => ({
+          id,
+          status,
+          decided_by: decided_by ?? "",
+          created_at,
+          decided_at: decided_at ?? null,
+        }));
+      return { items, total: filtered.length, page, page_size: size };
+    }
     if (!q.has("page") && !q.has("size") && !status && !decisionSource && !decidedBy)
       return { items: filtered, total: filtered.length };
     const page = Math.max(1, Number(q.get("page")) || 1);

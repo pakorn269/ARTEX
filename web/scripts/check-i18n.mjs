@@ -45,10 +45,14 @@ function placeholders(s) {
     .join(",");
 }
 
-const allKeys = new Set(dictionaries.flatMap(([, dict]) => Object.keys(dict)));
+const partialLocales = new Set(["th-TH.json"]);
+const allKeys = new Set(
+  dictionaries.filter(([name]) => !partialLocales.has(name)).flatMap(([, dict]) => Object.keys(dict)),
+);
 if (!dictionaries.length) errors.push("No locale dictionaries found");
 for (const [name, dict] of dictionaries) {
-  for (const key of new Set([...allKeys, ...calls.keys()])) {
+  const keys = partialLocales.has(name) ? Object.keys(dict) : new Set([...allKeys, ...calls.keys()]);
+  for (const key of keys) {
     if (!Object.hasOwn(dict, key)) {
       errors.push(`${name}: missing ${JSON.stringify(key)} (${calls.get(key) ?? "dictionary parity"})`);
       continue;
@@ -62,7 +66,11 @@ for (const [name, dict] of dictionaries) {
       errors.push(`${name}: formatting tag mismatch for ${JSON.stringify(key)}`);
     }
   }
-  console.log(`i18n: ${calls.size} literal keys checked against ${Object.keys(dict).length} ${name} entries`);
+  console.log(
+    partialLocales.has(name)
+      ? `i18n: checked formatting for ${Object.keys(dict).length} ${name} entries; missing keys fall back to English`
+      : `i18n: ${calls.size} literal keys checked against ${Object.keys(dict).length} ${name} entries`,
+  );
 }
 if (errors.length) {
   console.error(errors.join("\n"));

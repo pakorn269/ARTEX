@@ -50,7 +50,7 @@ const views = {
     ),
 };
 const row = (use, profile = "main", date = day) => ({ use, profile, date });
-const bar = (input, cacheRead, output, date = "03-10") => ({ date, input, cacheRead, output });
+const bar = (input, cacheRead, output, date = day) => ({ date, input, cacheRead, output });
 const height = (b) => b.input + b.cacheRead + b.output;
 
 for (const [view, daily] of Object.entries(views)) {
@@ -82,15 +82,15 @@ for (const [view, daily] of Object.entries(views)) {
       row(tokens(30, 3, 10), "second"),
       row(tokens(7, 1, 2), "main", "2026-03-09"),
     ];
-    assert.deepEqual(daily(rows, all), [bar(5, 2, 1, "03-09"), bar(60, 120, 28)]);
-    assert.deepEqual(daily(rows, { ...all, tab: 1 }), [bar(5, 2, 1, "03-09"), bar(40, 110, 25)]);
+    assert.deepEqual(daily(rows, all), [bar(5, 2, 1, "2026-03-09"), bar(60, 120, 28)]);
+    assert.deepEqual(daily(rows, { ...all, tab: 1 }), [bar(5, 2, 1, "2026-03-09"), bar(40, 110, 25)]);
     assert.deepEqual(daily(rows, { ...all, tab: 2 }), [bar(20, 10, 3)]);
     assert.deepEqual(daily(rows, { ...all, tab: 3 }), []);
   });
 
   test(`${view} view: keeps the first day of the range and drops the day before`, () => {
     const rows = [row(tokens(10, 1, 4), "main", "2026-03-04"), row(tokens(99, 9, 9), "main", "2026-03-03")];
-    assert.deepEqual(daily(rows, all), [bar(6, 4, 1, "03-04")]);
+    assert.deepEqual(daily(rows, all), [bar(6, 4, 1, "2026-03-04")]);
   });
 }
 

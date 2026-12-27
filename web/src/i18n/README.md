@@ -1,13 +1,13 @@
 # UI localization
 
-[Deutsch](README.de.md)
+[Deutsch](README.de.md) · [ไทย](../../../docs/localization-th.md)
 
 English source text is the translation key. `t(key, vars)` is shared by React
 components, module constants, toasts and non-React helpers; missing keys fall back
 to English. Keep keys, `{name}` placeholders, HTML formatting tags, Go template
 actions and literal command/API examples intact when adding translations.
 
-The registered locales are English (`en`), Turkish (`tr`), Spanish (`es`), French
+The registered locales are US English (existing preference key `en`), Thai (`th-TH`), Turkish (`tr`), Spanish (`es`), French
 (`fr`), Indonesian (`id`), Brazilian Portuguese (`pt-BR`), Simplified Chinese
 (`zh-CN`), Traditional Chinese (Taiwan, `zh-TW`) and Vietnamese (`vi`). The Preferences language control renders
 `LOCALES` directly. A saved
@@ -37,6 +37,11 @@ repository's parent of commit `e233c02` (the English translation migration), wit
 additional translations for current functionality and normalized UI terminology.
 This only localizes interface text; backend data, user content, model responses,
 protocol identifiers and tool output are not rewritten.
+
+The Thai dictionary covers navigation, Dashboard, common Settings content,
+authentication controls and shared UI messages. Missing Thai entries fall back
+to English. The checker validates all Thai entries for duplicates and formatting
+without requiring entries outside this scope.
 
 The Vietnamese dictionary was translated from the English source keys by a
 native Vietnamese speaker, with terminology normalized to the terms Vietnamese

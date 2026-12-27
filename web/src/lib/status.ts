@@ -95,6 +95,31 @@ const audit: Record<string, StatusMeta> = {
   block: { label: t("Block"), tone: "red" },
 };
 
+const approval: Record<string, StatusMeta> = {
+  pending: { label: t("Pending approval"), tone: "amber" },
+  allowed: { label: t("Allowed"), tone: "green" },
+  denied: { label: t("Denied"), tone: "red" },
+  timeout: { label: t("Timed out"), tone: "slate" },
+};
+
+export const approvalActorLabels = {
+  human: t("Human"),
+  rule: t("Rule"),
+  model: t("Model"),
+  system: t("System"),
+  turbo: t("Turbo"),
+};
+
+export const retestStatusLabels = {
+  pending: t("Waiting to start"),
+  running: t("Retesting"),
+  completed: t("Completed"),
+  failed: t("Retest failed"),
+  stopped: t("Stopped"),
+};
+
+export const retestVerdictLabels = { reproduced: t("Still reproducible"), fixed: t("Fixed"), inconclusive: t("Inconclusive") };
+
 const node: Record<string, StatusMeta> = {
   observed: { label: t("Observed"), tone: "slate" },
   confirmed: { label: t("Confirmed"), tone: "green" },
@@ -126,6 +151,7 @@ const maps = {
   engine,
   goal,
   audit,
+  approval,
   node,
   delivery,
   planning,

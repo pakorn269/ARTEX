@@ -41,7 +41,7 @@ function dailyBars(records: TokenRecord[], { cutoff, tab }: DailyFilter) {
       cacheRead: prev.cacheRead + cacheRead,
     });
   }
-  return [...days.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, v]) => ({ date: date.slice(5), ...v }));
+  return [...days.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, v]) => ({ date, ...v }));
 }
 
 /** Old view: task and conversation totals, dated by when each was created. */

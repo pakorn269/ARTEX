@@ -10,7 +10,7 @@
 //
 // To translate the UI into another language, add locales/<code>.json and register it below.
 
-export type Locale = "tr" | "en" | "es" | "fr" | "id" | "pt-BR" | "zh-CN" | "zh-TW" | "vi";
+export type Locale = "tr" | "en" | "es" | "fr" | "id" | "pt-BR" | "th-TH" | "zh-CN" | "zh-TW" | "vi";
 
 export type Direction = "ltr" | "rtl";
 
@@ -24,6 +24,7 @@ const DIRECTIONS: Record<Locale, Direction> = {
   fr: "ltr",
   id: "ltr",
   "pt-BR": "ltr",
+  "th-TH": "ltr",
   "zh-CN": "ltr",
   "zh-TW": "ltr",
   vi: "ltr",
@@ -36,6 +37,7 @@ export const DEFAULT_LOCALE: Locale = "en";
 export const LOCALES: { code: Locale; label: string }[] = [
   { code: "tr", label: "Türkçe" },
   { code: "en", label: "English" },
+  { code: "th-TH", label: "ไทย" },
   { code: "es", label: "Español" },
   { code: "fr", label: "Français" },
   { code: "id", label: "Bahasa Indonesia" },
@@ -55,6 +57,7 @@ const DICTIONARIES: Record<Exclude<Locale, "en">, () => Promise<{ default: Dicti
   fr: () => import("./locales/fr.json"),
   id: () => import("./locales/id.json"),
   "pt-BR": () => import("./locales/pt-BR.json"),
+  "th-TH": () => import("./locales/th-TH.json"),
   "zh-CN": () => import("./locales/zh-CN.json"),
   "zh-TW": () => import("./locales/zh-TW.json"),
   vi: () => import("./locales/vi.json"),
@@ -67,6 +70,7 @@ const INTL_LOCALES: Record<Locale, string> = {
   fr: "fr-FR",
   id: "id-ID",
   "pt-BR": "pt-BR",
+  "th-TH": "th-TH",
   "zh-CN": "zh-CN",
   "zh-TW": "zh-TW",
   vi: "vi-VN",
@@ -77,6 +81,8 @@ function detectLocale(): Locale {
   if (typeof window === "undefined") return DEFAULT_LOCALE;
   try {
     const saved = window.localStorage.getItem(STORAGE_KEY);
+    if (saved === "en-US") return "en";
+    if (saved === "th") return "th-TH";
     const match = LOCALES.find((l) => l.code === saved);
     if (match) return match.code;
   } catch {
@@ -119,7 +125,7 @@ const dict = loaded ?? {};
 export const direction: Direction = loaded ? DIRECTIONS[locale] : "ltr";
 
 if (typeof document !== "undefined") {
-  document.documentElement.lang = loaded ? locale : "en";
+  document.documentElement.lang = loaded && locale !== "en" ? locale : INTL_LOCALES.en;
   document.documentElement.dir = direction;
 }
 

@@ -24,7 +24,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
     PREFERENCE_DEFAULTS;
   return (
     <html
-      lang="en"
+      lang="en-US"
       dir="ltr"
       className={fontVars}
       data-theme-mode={theme_mode}
