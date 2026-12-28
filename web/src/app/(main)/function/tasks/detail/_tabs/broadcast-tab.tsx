@@ -34,6 +34,7 @@ import { api } from "@/lib/api";
 import { formatFactScopeChips, parseFactScope } from "@/lib/coverage-frontier";
 import { isUnverifiedFact } from "@/lib/dreamer";
 import { setVisibleInterval } from "@/lib/polling";
+import { TaskTimeZoneContext } from "@/lib/preferences/task-time-zone";
 import { type Tone, toneClasses, toneDot } from "@/lib/status";
 import { taskAssetTypeLabel } from "@/lib/task-assets";
 import type { Edge, ExploreKind, FindingAsset, NewAssetType, TaskNode } from "@/lib/types";
@@ -257,6 +258,7 @@ function AssetList({ assets, dense = false }: { assets: FindingAsset[]; dense?: 
 // Node card shown when hovering an upstream/downstream entry: type/state/source/time + summary + payload snippet + involved assets.
 // Data comes from refs already fetched on this page — the broadcast API returns neighbor nodes in full.
 function RelatedNodeCard({ node, assets }: { node: TaskNode; assets: FindingAsset[] }) {
+  const timeZone = React.useContext(TaskTimeZoneContext);
   const kind = viewKind(node);
   const meta = KIND_META[kind] ?? KIND_META.fact;
   const ts = Date.parse(node.ts);
@@ -274,7 +276,7 @@ function RelatedNodeCard({ node, assets }: { node: TaskNode; assets: FindingAsse
       <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
         <span>{t("Type {type}", { type: meta.label })}</span>
         <span>{t("Source {source}", { source: node.origin || "system" })}</span>
-        <span>{Number.isNaN(ts) ? node.ts : new Date(ts).toLocaleString(intlLocale)}</span>
+        <span>{Number.isNaN(ts) ? node.ts : new Date(ts).toLocaleString(intlLocale, { timeZone })}</span>
       </div>
       <p className="line-clamp-4 text-xs break-words">{summary || t("(no summary)")}</p>
       <AssetList assets={assets} dense />
@@ -350,6 +352,7 @@ function BroadcastRow({
   now: number;
   fresh: boolean;
 }) {
+  const timeZone = React.useContext(TaskTimeZoneContext);
   const [open, setOpen] = React.useState(false);
   const kind = viewKind(node);
   const meta = KIND_META[kind] ?? KIND_META.fact;
@@ -439,7 +442,7 @@ function BroadcastRow({
               </span>
               <span>{t("Type {type}", { type: meta.label })}</span>
               <span>{t("Source {source}", { source: node.origin || "system" })}</span>
-              <span>{Number.isNaN(ts) ? node.ts : new Date(ts).toLocaleString(intlLocale)}</span>
+              <span>{Number.isNaN(ts) ? node.ts : new Date(ts).toLocaleString(intlLocale, { timeZone })}</span>
             </div>
             {node.state === "deleted" && node.delete_reason && (
               <div className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs">

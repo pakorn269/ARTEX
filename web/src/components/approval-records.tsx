@@ -37,11 +37,12 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { t } from "@/i18n";
-import { approvalActorLabels } from "@/lib/status";
 import { api } from "@/lib/api";
 import { approvalReason, approvalTitle } from "@/lib/approval-presentation";
 import { formatShortDateTime } from "@/lib/format";
 import { setVisibleInterval } from "@/lib/polling";
+import { TaskTimeZoneContext } from "@/lib/preferences/task-time-zone";
+import { approvalActorLabels } from "@/lib/status";
 import type {
   InterceptApprovalFilter,
   InterceptApprovalRow,
@@ -500,6 +501,7 @@ export function ApprovalDetail({
   allowEgress?: boolean;
   onAllowEgressChange?: (value: boolean) => void;
 }) {
+  const timeZone = React.useContext(TaskTimeZoneContext);
   const [detail, setDetail] = React.useState<InterceptDetail | null>(null);
   const [error, setError] = React.useState("");
   const [retry, setRetry] = React.useState(0);
@@ -587,9 +589,9 @@ export function ApprovalDetail({
               <ApprovalOrigin row={current} detail />
             </dd>
             <dt className="text-muted-foreground">{t("Requested at")}</dt>
-            <dd>{formatShortDateTime(row.created_at, { empty: "—" })}</dd>
+            <dd>{formatShortDateTime(row.created_at, { empty: "—", timeZone })}</dd>
             <dt className="text-muted-foreground">{t("Decided at")}</dt>
-            <dd>{formatShortDateTime(current.decided_at, { empty: "—" })}</dd>
+            <dd>{formatShortDateTime(current.decided_at, { empty: "—", timeZone })}</dd>
             <dt className="text-muted-foreground">{t("Decided by")}</dt>
             <dd>
               <DecidedByBadge row={current} />
@@ -716,7 +718,7 @@ export function ApprovalDetail({
                           {t(
                             'Conversation record excerpt saved at {time}. What the model actually used follows "Model review input".',
                             {
-                              time: formatShortDateTime(audit.captured_at, { empty: "—" }),
+                              time: formatShortDateTime(audit.captured_at, { empty: "—", timeZone }),
                             },
                           )}
                         </p>
@@ -785,7 +787,7 @@ export function ApprovalDetail({
                 {audit.execution_ended_at ? (
                   <div>
                     {t("Result recorded at: {time}", {
-                      time: formatShortDateTime(audit.execution_ended_at, { empty: "—" }),
+                      time: formatShortDateTime(audit.execution_ended_at, { empty: "—", timeZone }),
                     })}
                   </div>
                 ) : null}
@@ -836,6 +838,7 @@ function ApprovalTable({
   label: string;
   selection?: Selection;
 }) {
+  const timeZone = React.useContext(TaskTimeZoneContext);
   const [expanded, setExpanded] = React.useState<Set<number>>(() => new Set());
   const columns =
     React.useSyncExternalStore(subscribeColumns, visibleColumnCount, serverColumnCount) + (selection ? 1 : 0);
@@ -950,10 +953,10 @@ function ApprovalTable({
                   <DecidedByBadge row={row} />
                 </TableCell>
                 <TableCell className="hidden text-muted-foreground text-xs lg:table-cell">
-                  {formatShortDateTime(row.created_at, { empty: "—" })}
+                  {formatShortDateTime(row.created_at, { empty: "—", timeZone })}
                 </TableCell>
                 <TableCell className="hidden text-muted-foreground text-xs xl:table-cell">
-                  {formatShortDateTime(row.decided_at, { empty: "—" })}
+                  {formatShortDateTime(row.decided_at, { empty: "—", timeZone })}
                 </TableCell>
               </TableRow>
               {open ? (

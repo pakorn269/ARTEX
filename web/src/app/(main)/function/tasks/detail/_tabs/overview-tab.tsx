@@ -41,6 +41,7 @@ import {
 } from "@/lib/coverage-frontier";
 import { formatBytes, formatShortDateTime, formatTokens } from "@/lib/format";
 import { setVisibleInterval } from "@/lib/polling";
+import { TaskTimeZoneContext } from "@/lib/preferences/task-time-zone";
 import { queryKeys } from "@/lib/query/keys";
 import { scopeAddTarget } from "@/lib/scope-approval";
 import { taskAssetTypeLabel } from "@/lib/task-assets";
@@ -123,6 +124,7 @@ function StatCard({
 }
 
 export function OverviewTab({ taskId }: { taskId: string }) {
+  const timeZone = React.useContext(TaskTimeZoneContext);
   const [state, dispatch] = React.useReducer(overviewTabReducer, initialOverviewTabState);
   const { data, rerunning, modelTokens } = state;
   const { task, stats, intents, findings, coverage, frontier } = data;
@@ -1191,7 +1193,7 @@ export function OverviewTab({ taskId }: { taskId: string }) {
             <div className="text-xs text-muted-foreground">{t("Last activity")}</div>
             <div className="mt-1 inline-flex items-center gap-1 text-sm">
               <ClockIcon className="size-3.5" />
-              {task?.last_activity ? new Date(task.last_activity).toLocaleTimeString(intlLocale) : "—"}
+              {task?.last_activity ? new Date(task.last_activity).toLocaleTimeString(intlLocale, { timeZone }) : "—"}
             </div>
           </div>
           <div>
@@ -1205,7 +1207,7 @@ export function OverviewTab({ taskId }: { taskId: string }) {
               <div className="text-xs text-muted-foreground">{t("Completed at")}</div>
               <div className="mt-1 inline-flex items-center gap-1 text-sm">
                 <ClockIcon className="size-3.5" />
-                {new Date(task.completed_unix * 1000).toLocaleString(intlLocale)}
+                {new Date(task.completed_unix * 1000).toLocaleString(intlLocale, { timeZone })}
               </div>
             </div>
           ) : null}
@@ -1344,6 +1346,7 @@ function egressDecisionVariant(decision: string) {
 // with) and what it decided lately, so an operator can tell a blocked host from an unapproved one.
 // Read-only; no polling — refresh re-reads on demand.
 function TaskEgressCard({ taskId }: { taskId: string }) {
+  const timeZone = React.useContext(TaskTimeZoneContext);
   const [view, setView] = React.useState<TaskEgressView | null>(null);
   const [err, setErr] = React.useState("");
   const [busy, setBusy] = React.useState(false);
@@ -1429,7 +1432,7 @@ function TaskEgressCard({ taskId }: { taskId: string }) {
           {view?.audit_written ? (
             <span>
               {formatBytes(view.audit_size)} ·{" "}
-              {view.audit_mtime ? new Date(view.audit_mtime).toLocaleString(intlLocale) : "—"} ·{" "}
+              {view.audit_mtime ? new Date(view.audit_mtime).toLocaleString(intlLocale, { timeZone }) : "—"} ·{" "}
               {t("decisions from egress.jsonl")}
             </span>
           ) : (
@@ -1449,7 +1452,7 @@ function TaskEgressCard({ taskId }: { taskId: string }) {
                 </span>
                 <Badge variant={egressDecisionVariant(entry.decision)}>{entry.decision}</Badge>
                 <span className="text-muted-foreground truncate font-mono">{entry.resolved_ip}</span>
-                <span className="text-muted-foreground shrink-0">{formatShortDateTime(entry.ts)}</span>
+                <span className="text-muted-foreground shrink-0">{formatShortDateTime(entry.ts, { timeZone })}</span>
               </div>
             ))}
           </div>
@@ -1502,6 +1505,7 @@ function jepaRate(hit: number, other: number): string {
 // on demand. It renders nothing until the first answer arrives, and nothing while the feature is off
 // and has recorded nothing for this task, so a default install keeps the tab unchanged.
 function TaskJepaCard({ taskId }: { taskId: string }) {
+  const timeZone = React.useContext(TaskTimeZoneContext);
   const jepa = useQuery({ queryKey: queryKeys.taskJepa(taskId), queryFn: () => api.taskJepa(taskId) });
 
   const view = jepa.data;
@@ -1611,7 +1615,9 @@ function TaskJepaCard({ taskId }: { taskId: string }) {
             <div className="text-muted-foreground text-xs">{t("Latest surprises")}</div>
             {shown.map((s) => (
               <div key={s.id} className="flex flex-wrap items-center gap-2 rounded-md border px-2 py-1 text-xs">
-                <span className="text-muted-foreground shrink-0">{formatShortDateTime(s.created_at)}</span>
+                <span className="text-muted-foreground shrink-0">
+                  {formatShortDateTime(s.created_at, { timeZone })}
+                </span>
                 <Badge variant="secondary">{JEPA_SURPRISE_LABELS[s.code] ?? s.code}</Badge>
                 {s.asset_id != null ? <span>{t("Asset {id}", { id: s.asset_id })}</span> : null}
                 <span className="min-w-0 truncate font-mono">{s.actor}</span>

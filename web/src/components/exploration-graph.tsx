@@ -44,6 +44,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { intlLocale, t } from "@/i18n";
 import { isUnverifiedFact } from "@/lib/dreamer";
 import { updateQuery } from "@/lib/navigation";
+import { TaskTimeZoneContext } from "@/lib/preferences/task-time-zone";
 import { type Tone, toneClasses } from "@/lib/status";
 import type { Edge, ExploreKind, TaskNode } from "@/lib/types";
 import { cn, copyText } from "@/lib/utils";
@@ -461,6 +462,7 @@ function NodeDetailSheet({
   onSelect: (n: TaskNode) => void;
   onOpenChange: (open: boolean) => void;
 }) {
+  const timeZone = React.useContext(TaskTimeZoneContext);
   const [copied, setCopied] = React.useState(false);
   const meta = node ? (typeMeta[viewKind(node)] ?? typeMeta.intent) : null;
   const Icon = meta?.icon;
@@ -532,7 +534,7 @@ function NodeDetailSheet({
                       </span>
                     </DetailRow>
                   )}
-                  <DetailRow label={t("Time")}>{new Date(node.ts).toLocaleString(intlLocale)}</DetailRow>
+                  <DetailRow label={t("Time")}>{new Date(node.ts).toLocaleString(intlLocale, { timeZone })}</DetailRow>
                 </section>
 
                 {sessionHref && (

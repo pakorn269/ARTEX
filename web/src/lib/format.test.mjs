@@ -83,6 +83,22 @@ test("formatShortDateTime renders invalid timestamps as the empty value", () => 
   }
 });
 
+test("formatShortDateTime converts both the date and time to the selected time zone", () => {
+  const ts = "2026-12-28T19:00:00Z";
+  const options = { seconds: false, timeZoneName: "shortOffset" };
+  assert.match(formatShortDateTime(ts, { ...options, timeZone: "UTC" }), /^12\/28, 0?7:00\s?PM GMT(?:\+0)?$/);
+  assert.match(
+    formatShortDateTime(ts, { ...options, timeZone: "Asia/Bangkok" }),
+    /^12\/29, 0?2:00\s?AM GMT\+7$/,
+  );
+});
+
+test("formatShortDateTime uses the selected zone's offset at the timestamp", () => {
+  const options = { seconds: false, timeZone: "America/New_York", timeZoneName: "shortOffset" };
+  assert.match(formatShortDateTime("2026-01-15T12:00:00Z", options), /0?7:00\s?AM GMT-5$/);
+  assert.match(formatShortDateTime("2026-07-15T12:00:00Z", options), /0?8:00\s?AM GMT-4$/);
+});
+
 test("formatBytes moves to the next unit instead of rounding up to 1024.0", () => {
   assert.equal(formatBytes(1024 ** 2 - 1), "1.0 MB");
   assert.equal(formatBytes(1024 ** 3 - 1), "1.0 GB");

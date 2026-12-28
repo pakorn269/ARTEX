@@ -136,8 +136,9 @@ const delivery: Record<string, StatusMeta> = {
   skipped: { label: t("Skipped"), tone: "neutral" },
 };
 
-// Planner recovery states shown on the task detail page (planner_progress).
+// Planner states shown on the task detail page (planner_progress).
 const planning: Record<string, StatusMeta> = {
+  waiting: { label: t("Waiting for prerequisites"), tone: "amber" },
   stalled: { label: t("Planning stalled"), tone: "amber" },
   retrying: { label: t("Planning retrying"), tone: "amber" },
   needs_attention: { label: t("Planning needs attention"), tone: "red" },

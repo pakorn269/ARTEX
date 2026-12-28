@@ -8,6 +8,7 @@ import { Switch } from "@/components/ui/switch";
 import { intlLocale, t } from "@/i18n";
 import { http } from "@/lib/api";
 import { ApiError } from "@/lib/api-fetch";
+import { TaskTimeZoneContext } from "@/lib/preferences/task-time-zone";
 
 interface DreamerSettingsValue {
   enabled: boolean;
@@ -32,6 +33,7 @@ async function requestSettings(path: string, signal: AbortSignal, change?: Chang
 }
 
 export function DreamerSettings({ taskId }: { taskId: string }) {
+  const timeZone = React.useContext(TaskTimeZoneContext);
   const [stored, setStored] = React.useState<DreamerSettingsValue | null>(null);
   const [enabled, setEnabled] = React.useState(false);
   const [pending, setPending] = React.useState<"load" | "save" | null>("load");
@@ -126,7 +128,9 @@ export function DreamerSettings({ taskId }: { taskId: string }) {
             </p>
             {stored.last_run_at && (
               <p>
-                {t("Last completed pass: {time}", { time: new Date(stored.last_run_at).toLocaleString(intlLocale) })}
+                {t("Last completed pass: {time}", {
+                  time: new Date(stored.last_run_at).toLocaleString(intlLocale, { timeZone }),
+                })}
               </p>
             )}
             {stored.last_error && (

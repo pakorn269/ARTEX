@@ -16,6 +16,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger } from "@
 import { intlLocale, t } from "@/i18n";
 import { api } from "@/lib/api";
 import { setVisibleInterval } from "@/lib/polling";
+import { TaskTimeZoneContext } from "@/lib/preferences/task-time-zone";
 import { useStoredSortPreference } from "@/lib/sort-preference";
 import { statusMeta } from "@/lib/status";
 import type { Finding, FindingStatus } from "@/lib/types";
@@ -43,6 +44,7 @@ function Row({
   contextTaskId: string;
   onStatus: (f: Finding, next: FindingStatus) => void;
 }) {
+  const timeZone = React.useContext(TaskTimeZoneContext);
   const [open, setOpen] = React.useState(false);
   const panelId = React.useId();
   const poeLevel = f.poe_level ?? 0;
@@ -137,7 +139,7 @@ function Row({
         )}
         <div className="ms-auto flex @4xl:flex-col flex-wrap @4xl:items-end items-center justify-end gap-x-3 gap-y-1">
           <time dateTime={f.ts} className="text-muted-foreground text-xs tabular-nums">
-            {new Date(f.ts).toLocaleString(intlLocale)}
+            {new Date(f.ts).toLocaleString(intlLocale, { timeZone })}
           </time>
           {!open && detailsLink}
         </div>
