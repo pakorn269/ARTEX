@@ -18,6 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { intlLocale, t } from "@/i18n";
 import { api } from "@/lib/api";
+import { TaskTimeZoneContext } from "@/lib/preferences/task-time-zone";
 import { POLL, refreshQueries, writeQueryData } from "@/lib/query/client";
 import { queryKeys } from "@/lib/query/keys";
 import { retestStatusLabels, retestVerdictLabels } from "@/lib/status";
@@ -38,6 +39,7 @@ export function FindingRetestPanel({
   readOnly?: boolean;
   onCompleted?: () => void;
 }) {
+  const timeZone = React.useContext(TaskTimeZoneContext);
   const [open, setOpen] = React.useState(false);
   const queryClient = useQueryClient();
   const retestsKey = queryKeys.findingRetests(findingId);
@@ -120,7 +122,7 @@ export function FindingRetestPanel({
                       : retestStatusLabels[item.status]}
                   </Badge>
                   <span className="text-muted-foreground text-xs">
-                    #{item.id} · {new Date(item.created_at).toLocaleString(intlLocale)}
+                    #{item.id} · {new Date(item.created_at).toLocaleString(intlLocale, { timeZone })}
                   </span>
                   {item.conversation_id != null ? (
                     <Button asChild variant="ghost" size="sm" className="ms-auto">

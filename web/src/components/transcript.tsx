@@ -33,6 +33,7 @@ import { ApiError, api } from "@/lib/api";
 import { approvalTitle } from "@/lib/approval-presentation";
 import { reportsBashExit127 } from "@/lib/bash-exit-status";
 import { formatBytes } from "@/lib/format";
+import { TaskTimeZoneContext } from "@/lib/preferences/task-time-zone";
 import type { Activity } from "@/lib/types";
 
 // ---- per-agent lane color (planner + work#1/#2/#3 …) ---------------------------
@@ -138,16 +139,18 @@ function groupSteps(steps: Activity[], chat: boolean): Group[] {
 const kindLabel = (k: string) => (k === "thinking" ? t("Thinking") : k === "result" ? t("Summary") : t("Note"));
 
 function ActivityTime({ ts }: { ts: string }) {
+  const timeZone = React.useContext(TaskTimeZoneContext);
   const date = new Date(ts);
   if (!ts || Number.isNaN(date.getTime())) return null;
   return (
     <time
       dateTime={date.toISOString()}
-      title={date.toLocaleString(intlLocale)}
+      title={date.toLocaleString(intlLocale, { timeZone })}
       className="text-[10px] text-muted-foreground tabular-nums"
       suppressHydrationWarning
     >
       {date.toLocaleString(intlLocale, {
+        timeZone,
         month: "2-digit",
         day: "2-digit",
         hour: "2-digit",

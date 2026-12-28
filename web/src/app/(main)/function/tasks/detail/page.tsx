@@ -49,10 +49,14 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { useQueryState } from "@/hooks/use-query-state";
 import { t } from "@/i18n";
 import { api } from "@/lib/api";
+import { formatShortDateTime } from "@/lib/format";
+import { getLocalStorageValue, setLocalStorageValue } from "@/lib/local-storage.client";
 import { setVisibleInterval } from "@/lib/polling";
+import { TaskTimeZoneContext, taskTimeZoneKey, validTaskTimeZone } from "@/lib/preferences/task-time-zone";
 import type { LLMProfile, Task } from "@/lib/types";
 
 import { ScopeApprovalBanner } from "./_components/scope-approval-banner";
+import { TaskTimeZoneSelect } from "./_components/task-time-zone-select";
 import { initialTaskDetailState, taskDetailReducer } from "./_state/task-detail.reducer";
 import { initTaskLLMControlState, type TaskLLMDraft, taskLLMControlReducer } from "./_state/task-llm-control.reducer";
 import { AssetsTab } from "./_tabs/assets-tab";
@@ -248,6 +252,10 @@ function TaskDetailInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const id = searchParams.get("id") ?? "";
+  const [timeZonePreference, setTimeZonePreference] = React.useState(() =>
+    validTaskTimeZone(getLocalStorageValue(taskTimeZoneKey)),
+  );
+  const timeZone = timeZonePreference || undefined;
   const [state, dispatch] = React.useReducer(taskDetailReducer, initialTaskDetailState);
   const { task, paused, loaded } = state.detail;
   const [tab, setTab] = useQueryState(
@@ -415,6 +423,14 @@ function TaskDetailInner() {
     !terminal && task.planning && ["stalled", "retrying", "needs_attention"].includes(task.planning.state)
       ? task.planning
       : null;
+  const waiting =
+    !terminal && !paused && task.status !== "paused" && task.planning?.state === "waiting" ? task.planning : null;
+  const nextCheck = formatShortDateTime(waiting?.next_check_at, {
+    seconds: false,
+    year: true,
+    timeZone,
+    timeZoneName: "shortOffset",
+  });
   const engineMode = paused ? "paused" : (task.engine_mode ?? "idle");
   let controlVariant: "default" | "secondary" | "outline" = "outline";
   let controlIcon = <PauseIcon data-icon="inline-start" />;
@@ -446,14 +462,14 @@ function TaskDetailInner() {
         ref={publishHeaderHeight}
         className="sticky top-0 z-10 flex flex-col gap-2 border-b bg-background/95 px-4 py-2.5 backdrop-blur lg:px-6"
       >
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <SidebarTrigger className="-ms-1" />
           <Button asChild variant="ghost" size="icon" className="size-7">
             <Link href="/function/tasks">
               <ArrowLeftIcon />
             </Link>
           </Button>
-          <h1 className="min-w-0 flex-1 truncate text-sm font-semibold" title={task.name || task.description}>
+          <h1 className="min-w-24 flex-1 truncate text-sm font-semibold" title={task.name || task.description}>
             {task.name || task.description}
           </h1>
           <code className="hidden rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground sm:inline">
@@ -535,8 +551,44 @@ function TaskDetailInner() {
             {controlLabel}
           </Button>
         </div>
-        <p className="truncate text-xs text-muted-foreground">{task.goal}</p>
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+          <p className="min-w-0 grow basis-32 truncate text-xs text-muted-foreground" title={task.goal}>
+            {task.goal}
+          </p>
+          <TaskTimeZoneSelect
+            value={timeZonePreference}
+            onChange={(zone) => {
+              setTimeZonePreference(zone);
+              setLocalStorageValue(taskTimeZoneKey, zone);
+            }}
+          />
+        </div>
         <ScopeApprovalBanner key={id} taskId={id} />
+        <div aria-live="polite">
+          {waiting && (
+            <div className="flex min-w-0 flex-col items-start gap-1 rounded-lg border bg-muted/40 px-3 py-2 text-xs">
+              <StatusBadge domain="planning" value={waiting.state} dot />
+              {nextCheck && waiting.next_check_at ? (
+                <>
+                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                    <span className="font-medium">{t("Next planner check")}</span>
+                    <time className="tabular-nums" dateTime={waiting.next_check_at}>
+                      {nextCheck}
+                    </time>
+                  </div>
+                  <p className="text-muted-foreground">
+                    {t("Work can start once prerequisites are met and the queue allows it.")}
+                  </p>
+                </>
+              ) : (
+                <p className="text-muted-foreground">{t("No time set for the next planner check")}</p>
+              )}
+              {waiting.reason && (
+                <p className="max-h-20 max-w-full overflow-auto wrap-anywhere whitespace-pre-wrap">{waiting.reason}</p>
+              )}
+            </div>
+          )}
+        </div>
         {/* Tabs */}
         <div className="no-scrollbar min-w-0 overflow-x-auto">
           <TabsList variant="default" className="min-w-max">
@@ -556,42 +608,44 @@ function TaskDetailInner() {
 
       {/* Tab content */}
       <div className="flex-1 p-4 lg:p-6">
-        <TabsContent value="sessions" className="mt-0">
-          <SessionsTab taskId={id} taskPaused={task?.status === "paused"} pendingIntercepts={pendingSummary.agents} />
-        </TabsContent>
-        <TabsContent value="overview" className="mt-0">
-          <OverviewTab taskId={id} />
-        </TabsContent>
-        <TabsContent value="graph" className="mt-0">
-          <GraphTab taskId={id} />
-        </TabsContent>
-        <TabsContent value="broadcast" className="mt-0">
-          <BroadcastTab taskId={id} />
-        </TabsContent>
-        <TabsContent value="dreamer" className="mt-0">
-          <DreamerSettings key={id} taskId={id} />
-        </TabsContent>
-        <TabsContent value="findings" className="mt-0">
-          <FindingsTab taskId={id} />
-        </TabsContent>
-        <TabsContent value="retests" className="mt-0">
-          <RetestsTab key={id} taskId={id} />
-        </TabsContent>
-        <TabsContent value="assets" className="mt-0">
-          <AssetsTab taskId={id} />
-        </TabsContent>
-        <TabsContent value="credentials" className="mt-0">
-          <CredentialsTab taskId={id} />
-        </TabsContent>
-        <TabsContent value="coverage" className="mt-0">
-          <CoverageGraphTab taskId={id} coverageEnabled={task?.coverage_enabled !== false} />
-        </TabsContent>
-        <TabsContent value="intercept" className="mt-0">
-          <InterceptTab taskId={id} />
-        </TabsContent>
-        <TabsContent value="report" className="mt-0">
-          <ReportTab taskId={id} />
-        </TabsContent>
+        <TaskTimeZoneContext.Provider value={timeZone}>
+          <TabsContent value="sessions" className="mt-0">
+            <SessionsTab taskId={id} taskPaused={task?.status === "paused"} pendingIntercepts={pendingSummary.agents} />
+          </TabsContent>
+          <TabsContent value="overview" className="mt-0">
+            <OverviewTab taskId={id} />
+          </TabsContent>
+          <TabsContent value="graph" className="mt-0">
+            <GraphTab taskId={id} />
+          </TabsContent>
+          <TabsContent value="broadcast" className="mt-0">
+            <BroadcastTab taskId={id} />
+          </TabsContent>
+          <TabsContent value="dreamer" className="mt-0">
+            <DreamerSettings key={id} taskId={id} />
+          </TabsContent>
+          <TabsContent value="findings" className="mt-0">
+            <FindingsTab taskId={id} />
+          </TabsContent>
+          <TabsContent value="retests" className="mt-0">
+            <RetestsTab key={id} taskId={id} />
+          </TabsContent>
+          <TabsContent value="assets" className="mt-0">
+            <AssetsTab taskId={id} />
+          </TabsContent>
+          <TabsContent value="credentials" className="mt-0">
+            <CredentialsTab taskId={id} />
+          </TabsContent>
+          <TabsContent value="coverage" className="mt-0">
+            <CoverageGraphTab taskId={id} coverageEnabled={task?.coverage_enabled !== false} />
+          </TabsContent>
+          <TabsContent value="intercept" className="mt-0">
+            <InterceptTab taskId={id} />
+          </TabsContent>
+          <TabsContent value="report" className="mt-0">
+            <ReportTab taskId={id} />
+          </TabsContent>
+        </TaskTimeZoneContext.Provider>
       </div>
     </Tabs>
   );

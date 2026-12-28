@@ -23,6 +23,13 @@ const retest = {
   id: 1, finding_id: 3, status: "completed", verdict: "fixed",
   created_at: "2026-12-27T03:00:00Z", finished_at: "2026-12-27T03:15:00Z",
 };
+const nextCheckAt = "2026-12-28T19:00:00Z";
+const eligibleFrom = "2026-12-28T19:15:00Z";
+const waitingTask = {
+  id: "41", name: "งานจำลองที่รอเงื่อนไข", description: "งานจำลอง", goal: "ทบทวนบันทึกจำลอง",
+  status: "running", engine_mode: "idle", created_at: "2026-12-28T17:00:00Z",
+  planning: { state: "waiting", reason: "รอรอบตรวจบันทึกจำลอง", failures: 0, next_check_at: nextCheckAt },
+};
 const mime = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css",
   ".json": "application/json", ".woff2": "font/woff2", ".svg": "image/svg+xml",
@@ -75,8 +82,25 @@ async function labContext(browser, origin, token) {
       });
     }
     if (api === "/exploration/findings") {
+      if (url.searchParams.has("task")) return reply(200, [{ ...finding, task_id: url.searchParams.get("task") }]);
       return reply(200, url.searchParams.has("page") ? { items: [finding], total: 1, page: 1, page_size: 6 } : [finding]);
     }
+    if (api === "/tasks/41") return reply(200, waitingTask);
+    if (api === "/tasks/42") return reply(200, {
+      ...waitingTask, id: "42", planning: { ...waitingTask.planning, next_check_at: null },
+    });
+    if (api === "/tasks/43") return reply(200, { ...waitingTask, id: "43", status: "done" });
+    if (api === "/stats") return reply(200, {});
+    if (api.endsWith("/pending-summary")) return reply(200, { total: 0, agents: [] });
+    if (api === "/exploration/intents") return reply(200, {
+      has_more: false, items: [{
+        id: "52", type: "intent", state: "open", priority: 1, origin: "lab", ts: waitingTask.created_at,
+        payload: JSON.stringify({ title: "ทบทวนบันทึกจำลอง", not_before: eligibleFrom }),
+      }],
+    });
+    if (api === "/exploration/activity/stream") return route.fulfill({
+      status: 200, contentType: "text/event-stream", body: ": lab heartbeat\n\n",
+    });
     if (api === "/exploration/findings/3") return reply(200, finding);
     if (api === "/exploration/findings/3/retests") return reply(200, { retests: [retest] });
     if (api === "/exploration/findings/3/traffic") return reply(200, { items: [], bindings: [], evidence_version: 0 });
@@ -158,6 +182,41 @@ async function main() {
     if (process.env.ARTEX_CAPTURE === "1") {
       await report.screenshot({ path: path.join(screenshotDir, "report-th.png") });
     }
+    const taskDetail = `${origin}/function/tasks/detail/`;
+    const zoneSelect = page.getByRole("combobox", { name: "เขตเวลา" });
+    const nextCheck = page.locator(`header time[datetime="${nextCheckAt}"]`);
+    await page.goto(`${taskDetail}?id=41&tab=findings`);
+    await page.getByText("รอเงื่อนไขก่อนเริ่มงาน", { exact: true }).waitFor();
+    await page.getByText(waitingTask.planning.reason, { exact: true }).waitFor();
+    await page.getByText("ตรวจเงื่อนไขอีกครั้ง", { exact: true }).waitFor();
+    assert.equal(await zoneSelect.inputValue(), "");
+    assert.match(await nextCheck.textContent(), /29\/12\/69.*02:00.*\+7/);
+    assert.equal(await page.getByRole("button", { name: "วางแผนต่อ", exact: true }).count(), 0);
+    await page.getByText(/11:30:00/).waitFor();
+    await zoneSelect.selectOption("UTC");
+    assert.match(await nextCheck.textContent(), /28\/12\/69.*19:00/);
+    await page.getByText(/04:30:00/).waitFor();
+    await page.reload();
+    assert.equal(await zoneSelect.inputValue(), "UTC");
+    assert.match(await nextCheck.textContent(), /28\/12\/69.*19:00/);
+    await page.setViewportSize({ width: 320, height: 820 });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+    await page.setViewportSize({ width: 1280, height: 920 });
+
+    await page.goto(`${taskDetail}?id=41&tab=sessions`);
+    const scheduled = page.locator(`time[datetime="${eligibleFrom}"]`);
+    await page.getByText("เริ่มงานได้ตั้งแต่", { exact: false }).waitFor();
+    assert.match(await scheduled.textContent(), /19:15/);
+    await zoneSelect.selectOption("Asia/Bangkok");
+    assert.match(await scheduled.textContent(), /02:15.*\+7/);
+
+    await page.goto(`${taskDetail}?id=42&tab=findings`);
+    await page.getByText("ยังไม่ระบุเวลาตรวจเงื่อนไขครั้งถัดไป", { exact: true }).waitFor();
+    assert.equal(await nextCheck.count(), 0);
+    await page.goto(`${taskDetail}?id=43&tab=findings`);
+    await zoneSelect.waitFor();
+    assert.equal(await page.getByText("รอเงื่อนไขก่อนเริ่มงาน", { exact: true }).count(), 0);
+
     await page.goto(`${origin}/system/settings/`);
     const retention = page.locator('[data-slot="card"]').filter({ has: page.locator("#traffic-retention") });
     await retention.getByText("ระยะเวลาเก็บทราฟฟิก", { exact: true }).waitFor();
@@ -171,7 +230,7 @@ async function main() {
     await page.waitForFunction(() => document.querySelector("#traffic-retention")?.value === "7");
     assert.deepEqual(calls.filter(({ method }) => method !== "GET"), [{ method: "PUT", api: "/settings" }]);
     assert.deepEqual(errors, []);
-    console.log("PASS isolated Lab: Thai dashboard, remediation/retest, audit, report preview/source, responsive UI, signed out, 401, and 403.");
+    console.log("PASS isolated Lab: Thai dashboard, remediation/retest, audit, reports, task time zones and planner waits, responsive UI, signed out, 401, and 403.");
   } finally {
     await browser.close();
   }

@@ -46,12 +46,26 @@ export function formatDurationMs(ms: number): string {
  */
 export function formatShortDateTime(
   value: string | number | null | undefined,
-  { seconds = true, year = false, empty = "" }: { seconds?: boolean; year?: boolean; empty?: string } = {},
+  {
+    seconds = true,
+    year = false,
+    empty = "",
+    timeZone,
+    timeZoneName,
+  }: {
+    seconds?: boolean;
+    year?: boolean;
+    empty?: string;
+    timeZone?: string;
+    timeZoneName?: Intl.DateTimeFormatOptions["timeZoneName"];
+  } = {},
 ): string {
   if (value == null || value === "") return empty;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return empty;
   return date.toLocaleString(intlLocale, {
+    timeZone,
+    timeZoneName,
     ...(year ? { year: "2-digit" as const } : {}),
     month: "2-digit",
     day: "2-digit",

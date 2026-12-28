@@ -7,8 +7,10 @@ import { intlLocale, t } from "@/i18n";
 import { http } from "@/lib/api";
 import type { DreamerPage } from "@/lib/dreamer";
 import { setVisibleInterval } from "@/lib/polling";
+import { TaskTimeZoneContext } from "@/lib/preferences/task-time-zone";
 
 export function DreamerFacts({ taskId, live }: { taskId: string; live: boolean }) {
+  const timeZone = React.useContext(TaskTimeZoneContext);
   // Keyed by task at the call site: neither a stale page nor a late response can
   // be rendered under a different task's heading.
   const [before, setBefore] = React.useState("");
@@ -79,7 +81,7 @@ export function DreamerFacts({ taskId, live }: { taskId: string; live: boolean }
       {page?.items.map((batch) => (
         <div key={batch.id} className="space-y-2">
           <p className="text-xs text-muted-foreground">
-            Dreamer #{batch.id} · {new Date(batch.created_at).toLocaleString(intlLocale)}
+            Dreamer #{batch.id} · {new Date(batch.created_at).toLocaleString(intlLocale, { timeZone })}
           </p>
           {batch.proposals.map((proposal, index) => (
             <details key={`${batch.id}-${index}`} className="rounded-md border p-3">
@@ -115,7 +117,9 @@ export function DreamerFacts({ taskId, live }: { taskId: string; live: boolean }
                       {evidence.kind === "fact" ? t("Fact") : t("Activity")} #{evidence.id} · {source?.origin}
                     </p>
                     {source?.recorded_at && (
-                      <p className="text-muted-foreground">{new Date(source.recorded_at).toLocaleString(intlLocale)}</p>
+                      <p className="text-muted-foreground">
+                        {new Date(source.recorded_at).toLocaleString(intlLocale, { timeZone })}
+                      </p>
                     )}
                     <blockquote className="whitespace-pre-wrap break-words">{evidence.quote}</blockquote>
                     <details>

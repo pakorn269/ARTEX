@@ -963,6 +963,7 @@ export interface Session {
   live: boolean;
   last_activity: string;
   intent_id?: string;
+  not_before?: string;
   source_task_id?: string;
   inherited?: boolean;
   // A placeholder session for a deep-linked worker not yet resolved from the

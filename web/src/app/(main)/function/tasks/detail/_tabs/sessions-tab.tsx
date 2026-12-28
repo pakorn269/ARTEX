@@ -58,10 +58,11 @@ import { useSideQuestions } from "@/hooks/use-side-questions";
 import { intlLocale, t } from "@/i18n";
 import { api, openSSE } from "@/lib/api";
 import { shouldSubmitOnKey, useChatSendMode } from "@/lib/chat-send-mode";
-import { formatBytes, formatDurationMs, formatTokens } from "@/lib/format";
+import { formatBytes, formatDurationMs, formatShortDateTime, formatTokens } from "@/lib/format";
 import { MOCK } from "@/lib/mock/enabled";
 import { updateQuery } from "@/lib/navigation";
 import { setVisibleInterval } from "@/lib/polling";
+import { TaskTimeZoneContext } from "@/lib/preferences/task-time-zone";
 import { isBtwCommand } from "@/lib/side-questions";
 import { taskAssetSourceLabel, taskAssetTypeLabel } from "@/lib/task-assets";
 import type {
@@ -297,6 +298,15 @@ function intentStatus(state: string): SessionStatus {
   }
 }
 
+function intentNotBefore(payload: string): string | undefined {
+  try {
+    const value: unknown = JSON.parse(payload)?.not_before;
+    return typeof value === "string" && /(?:Z|[+-]\d{2}:\d{2})$/.test(value) ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 // Derive worker sessions from running/open intents — there is no backend
 // sessions endpoint, so intents (≈ worker units) are the closest real source.
 function intentToSession(n: TaskNode): Session {
@@ -310,6 +320,7 @@ function intentToSession(n: TaskNode): Session {
     live: !n.inherited && state === "running",
     last_activity: n.ts,
     intent_id: n.id,
+    not_before: state === "pending" ? intentNotBefore(label) : undefined,
     source_task_id: n.source_task_id,
     inherited: n.inherited,
   };
@@ -339,6 +350,8 @@ function SessionItem({
   /** Workspace link to the worker's folder, set once the folder exists. */
   filesHref?: string;
 }) {
+  const timeZone = React.useContext(TaskTimeZoneContext);
+  const eligibleFrom = formatShortDateTime(s.not_before, { seconds: false, timeZone, timeZoneName: "shortOffset" });
   const icon = deleted ? (
     <Trash2Icon className="size-3.5 text-destructive" />
   ) : s.role === "worker" ? (
@@ -377,10 +390,15 @@ function SessionItem({
             {t("Source #{id}", { id: s.source_task_id })}
           </Badge>
         )}
-        <span
-          className={cn("min-w-0 flex-1 truncate text-sm font-medium", deleted && "text-muted-foreground line-through")}
-        >
-          {displayTitle}
+        <span className="min-w-0 flex-1">
+          <span className={cn("block truncate text-sm font-medium", deleted && "text-muted-foreground line-through")}>
+            {displayTitle}
+          </span>
+          {eligibleFrom && !deleted && (
+            <span className="block text-xs text-muted-foreground">
+              {t("Eligible to start from")} <time dateTime={s.not_before}>{eligibleFrom}</time>
+            </span>
+          )}
         </span>
         {deleted && (
           <Badge variant="outline" className="shrink-0 border-destructive/40 text-destructive">
