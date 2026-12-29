@@ -55,6 +55,7 @@ import type {
   DeleteTaskResult,
   Edge,
   EvidenceBodyPreview,
+  ExplorationGraphNode,
   ExplorationNodePage,
   ExplorationNodeQuery,
   Finding,
@@ -1093,7 +1094,8 @@ export const api = {
     get<ConvTokenSummary[]>("/tokens/conversations")
       .then(arr)
       .catch(() => [] as ConvTokenSummary[]),
-  explorationGraph: (task?: string) => get<{ nodes: TaskNode[]; edges: Edge[] }>(`/exploration/graph${tq(task)}`),
+  explorationGraph: (task?: string) =>
+    get<{ nodes: ExplorationGraphNode[]; edges: Edge[] }>(`/exploration/graph${tq(task)}`),
   // Broadcast board: exploration nodes paginated by creation order on the server (newest first by default).
   explorationNodes: (task: string, query: ExplorationNodeQuery = {}) => {
     const q = new URLSearchParams();

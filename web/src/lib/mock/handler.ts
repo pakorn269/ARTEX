@@ -9,6 +9,7 @@ import {
   isCompanyScopeKind,
   normalizeCompanyScopeValue,
 } from "../company-scope";
+import { isUnverifiedFact } from "../dreamer";
 import { isValidPoCParamName, pocDownloadFilename, summarizePoCBundle } from "../finding-poc";
 import { normalizeScopePort, scopeKindSupportsPort, splitScopeValuePort } from "../scope-approval";
 import { foldText } from "../task-list";
@@ -2729,7 +2730,21 @@ function route(m: string, path: string, seg: string[], q: URLSearchParams, b: Re
       total: selectedTask?.tokens ?? D.tokenTotal,
     };
   }
-  if (path === "/exploration/graph") return D.explorationGraph;
+  if (path === "/exploration/graph") {
+    return {
+      nodes: D.explorationGraph.nodes.map((node) => ({
+        id: node.id,
+        type: node.type,
+        state: node.state,
+        priority: node.priority,
+        ts: node.ts,
+        source_task_id: node.source_task_id,
+        inherited: node.inherited,
+        unverified: isUnverifiedFact(node) || undefined,
+      })),
+      edges: D.explorationGraph.edges,
+    };
+  }
   // Broadcast board: same semantics as the backend /exploration/nodes — paginated by creation order (ts + id in the mock),
   // also returning the edges involved on this page plus the nodes at the other ends.
   if (path === "/exploration/nodes") {

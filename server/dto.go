@@ -267,6 +267,72 @@ func taskNodeDTO(n *db.Node) TaskNodeDTO {
 	return d
 }
 
+// explorationGraphNodeDTO is an allowlist for the graph. This view does not
+// export node text, evidence or origin strings, including for inherited nodes.
+type explorationGraphNodeDTO struct {
+	ID           string `json:"id"`
+	Type         string `json:"type"`
+	Priority     int    `json:"priority"`
+	State        string `json:"state"`
+	TS           string `json:"ts"`
+	SourceTaskID string `json:"source_task_id,omitempty"`
+	Inherited    bool   `json:"inherited,omitempty"`
+	Unverified   bool   `json:"unverified,omitempty"`
+	MemberCount  int    `json:"member_count,omitempty"`
+}
+
+func explorationGraphNodeDTOs(nodes []*db.Node) []explorationGraphNodeDTO {
+	out := make([]explorationGraphNodeDTO, 0, len(nodes))
+	for _, n := range nodes {
+		d := explorationGraphNodeDTO{
+			ID:         i64s(n.ID),
+			Type:       n.Kind,
+			Priority:   n.Priority,
+			State:      n.State,
+			TS:         rfc3339(n.CreatedAt),
+			Inherited:  n.Inherited,
+			Unverified: graphFactUnverified(n),
+		}
+		if n.Kind == db.KindDigest {
+			d.MemberCount = graphDigestMemberCount(n.Payload)
+		}
+		if n.SourceTaskID > 0 {
+			d.SourceTaskID = i64s(n.SourceTaskID)
+		}
+		out = append(out, d)
+	}
+	return out
+}
+
+// Match the detailed node's Unverified badge without sending its source text.
+func graphFactUnverified(n *db.Node) bool {
+	if n.Kind != db.KindFact || n.State != "confirmed" {
+		return false
+	}
+	if n.Origin == "dreamer" {
+		return true
+	}
+	var p struct {
+		Provenance string `json:"provenance"`
+	}
+	return json.Unmarshal(n.Payload, &p) == nil && p.Provenance == "unverified"
+}
+
+// The edge list is bounded. Preserve the total without exporting the member
+// IDs from the payload or disclosing IDs that are outside the snapshot.
+func graphDigestMemberCount(payload json.RawMessage) int {
+	var p struct {
+		MemberIDs struct {
+			Facts   []json.RawMessage `json:"facts"`
+			Intents []json.RawMessage `json:"intents"`
+		} `json:"member_ids"`
+	}
+	if json.Unmarshal(payload, &p) != nil {
+		return 0
+	}
+	return len(p.MemberIDs.Facts) + len(p.MemberIDs.Intents)
+}
+
 // GoalDTO is a goal node with its payload unpacked into text/vulnclass — the shape
 // the overview "Goal Management" UI works with (vs TaskNodeDTO which carries raw payload JSON).
 type GoalDTO struct {

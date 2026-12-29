@@ -2,14 +2,34 @@
 
 import * as React from "react";
 
-import { ExplorationGraph } from "@/components/exploration-graph";
+import { digestMemberIds, ExplorationGraph } from "@/components/exploration-graph";
 import { Card, CardContent } from "@/components/ui/card";
 import { api } from "@/lib/api";
+import { isUnverifiedFact } from "@/lib/dreamer";
 import { setVisibleInterval } from "@/lib/polling";
-import type { Edge, TaskNode } from "@/lib/types";
+import type { Edge, ExplorationGraphNode, TaskNode } from "@/lib/types";
+
+function graphMetadata(
+  node: ExplorationGraphNode & Partial<Pick<TaskNode, "origin" | "payload">>,
+): ExplorationGraphNode {
+  const { id, type, state, priority, ts, source_task_id, inherited, origin, payload } = node;
+  return {
+    id,
+    type,
+    state,
+    priority,
+    ts,
+    source_task_id,
+    inherited,
+    unverified:
+      node.unverified ??
+      (isUnverifiedFact({ id, type, state, priority, ts, origin: origin ?? "", payload }) || undefined),
+    member_count: node.member_count ?? (digestMemberIds({ type, payload }).length || undefined),
+  };
+}
 
 export function GraphTab({ taskId }: { taskId: string }) {
-  const [nodes, setNodes] = React.useState<TaskNode[]>([]);
+  const [nodes, setNodes] = React.useState<ExplorationGraphNode[]>([]);
   const [edges, setEdges] = React.useState<Edge[]>([]);
   // Signature of the previous graph data: polling skips setState on identical data to avoid
   // rebuilding the whole graph (so dragging is not jarred by the 20s poll). Only render-affecting fields count.
@@ -23,12 +43,10 @@ export function GraphTab({ taskId }: { taskId: string }) {
         .explorationGraph(taskId)
         .then((g) => {
           if (cancelled) return;
-          const ns = g.nodes ?? [];
+          // Keep the tab metadata-only even if an older backend returns full nodes.
+          const ns = (g.nodes ?? []).map(graphMetadata);
           const es = g.edges ?? [];
-          const sig = JSON.stringify([
-            ns.map((n) => [n.id, n.type, n.state, n.priority, n.payload]),
-            es.map((e) => [e.src, e.dst, e.rel]),
-          ]);
+          const sig = JSON.stringify([ns, es.map((e) => [e.src, e.dst, e.rel])]);
           if (sig === sigRef.current) return; // unchanged → do not rebuild
           sigRef.current = sig;
           setNodes(ns);

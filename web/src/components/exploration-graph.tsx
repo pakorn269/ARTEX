@@ -46,7 +46,7 @@ import { isUnverifiedFact } from "@/lib/dreamer";
 import { updateQuery } from "@/lib/navigation";
 import { TaskTimeZoneContext } from "@/lib/preferences/task-time-zone";
 import { type Tone, toneClasses } from "@/lib/status";
-import type { Edge, ExploreKind, TaskNode } from "@/lib/types";
+import type { Edge, ExplorationGraphNode, ExploreKind, TaskNode } from "@/lib/types";
 import { cn, copyText } from "@/lib/utils";
 
 export const relLabel: Record<string, string> = {
@@ -130,8 +130,14 @@ const typeMeta: Record<ExploreKind, TypeMeta> = {
   },
 };
 
+type GraphNode = ExplorationGraphNode | TaskNode;
+
+function isDetailedNode(node: GraphNode): node is TaskNode {
+  return "origin" in node;
+}
+
 // The task root is an origin fact (kind='fact', state='origin'); render it as "Start".
-function viewKind(n: TaskNode): ExploreKind {
+function viewKind(n: GraphNode): ExploreKind {
   return n.type === "fact" && n.state === "origin" ? "begin" : n.type;
 }
 
@@ -150,7 +156,8 @@ const summaryFields: Record<ExploreKind, string[]> = {
   digest: ["body"],
 };
 
-function nodeSummary(n: TaskNode): string {
+function nodeSummary(n: GraphNode): string {
+  if (!isDetailedNode(n)) return "";
   const raw = n.payload ?? "";
   const fields = summaryFields[viewKind(n)] ?? [];
   if (fields.length && raw.trim()) {
@@ -171,7 +178,7 @@ function nodeSummary(n: TaskNode): string {
 
 // digestMemberIds reads the fact/intent ids a digest folds from its payload
 // (member_ids.{facts,intents}); ids are numbers in JSON, node ids are strings.
-function digestMemberIds(n: TaskNode): string[] {
+export function digestMemberIds(n: Pick<TaskNode, "type" | "payload">): string[] {
   if (n.type !== "digest" || !n.payload) return [];
   try {
     const p = JSON.parse(n.payload) as {
@@ -191,7 +198,7 @@ function digestMemberIds(n: TaskNode): string[] {
 // Superseded digests (no covers edges) are dropped entirely. A graph with no
 // active digest passes through unchanged. The full node list is kept by the
 // caller so the detail drawer can still resolve a folded member by id.
-function collapseDigestGraph(nodes: TaskNode[], edges: Edge[]): { viewNodes: TaskNode[]; viewEdges: Edge[] } {
+function collapseDigestGraph(nodes: GraphNode[], edges: Edge[]): { viewNodes: GraphNode[]; viewEdges: Edge[] } {
   const activeDigests = new Set(nodes.filter((n) => n.type === "digest" && n.state === "active").map((n) => n.id));
   const memberToDigest = new Map<string, string>();
   for (const e of edges) {
@@ -227,7 +234,7 @@ function collapseDigestGraph(nodes: TaskNode[], edges: Edge[]): { viewNodes: Tas
 // sessionDeepLink returns the task-view URL that opens this node's session, or null
 // if the node has no session. Only intents map to a session (a worker session, keyed
 // by the intent id), so other kinds get no link.
-function sessionDeepLink(node: TaskNode, taskId: string | undefined): string | null {
+function sessionDeepLink(node: GraphNode, taskId: string | undefined): string | null {
   if (!taskId || node.type !== "intent") return null;
   // Preserve the current query params (e.g. embed=1) so the copyable href matches what
   // the in-page click does through updateQuery; only id/tab/session are overwritten.
@@ -241,7 +248,7 @@ function sessionDeepLink(node: TaskNode, taskId: string | undefined): string | n
 const COL_W = 360;
 const ROW_H = 140;
 
-type ExploreNodeData = { node: TaskNode };
+type ExploreNodeData = { node: GraphNode };
 type ExploreRFNode = RFNode<ExploreNodeData, "explore">;
 
 function pushMap(m: Map<string, string[]>, k: string, v: string) {
@@ -252,7 +259,7 @@ function pushMap(m: Map<string, string[]>, k: string, v: string) {
 
 // computeLayout auto-layers nodes by longest path along edges (cycle-safe DFS
 // break + barycenter ordering), so origin → … → finding reads left-to-right.
-function computeLayout(nodes: TaskNode[], edges: Edge[]): Map<string, { x: number; y: number }> {
+function computeLayout(nodes: GraphNode[], edges: Edge[]): Map<string, { x: number; y: number }> {
   const order = nodes.map((n) => n.id);
   const idset = new Set(order);
   const valid = edges.filter((e) => idset.has(e.src) && idset.has(e.dst));
@@ -403,9 +410,11 @@ function ExploreNode({ data, selected }: NodeProps<ExploreRFNode>) {
             </span>
           )}
         </div>
-        <div className="line-clamp-3 px-3 pb-2 text-[13px] leading-snug text-neutral-500 dark:text-neutral-400">
-          {nodeSummary(n) || meta.label}
-        </div>
+        {isDetailedNode(n) && (
+          <div className="line-clamp-3 px-3 pb-2 text-[13px] leading-snug text-neutral-500 dark:text-neutral-400">
+            {nodeSummary(n) || meta.label}
+          </div>
+        )}
         <div className="flex items-center justify-between gap-2 px-3 pb-2.5">
           {n.inherited && n.source_task_id ? (
             <Badge
@@ -451,25 +460,35 @@ function DetailRow({ label, children }: { label: string; children: React.ReactNo
 function NodeDetailSheet({
   node,
   nodesById,
+  coveredIdsByDigest,
   taskId,
   onSelect,
   onOpenChange,
 }: {
-  node: TaskNode | null;
-  nodesById: Map<string, TaskNode>;
+  node: GraphNode | null;
+  nodesById: Map<string, GraphNode>;
+  coveredIdsByDigest: Map<string, string[]>;
   /** When set, a linkable node (an intent) shows a link to its session in the task view. */
   taskId?: string;
-  onSelect: (n: TaskNode) => void;
+  onSelect: (n: GraphNode) => void;
   onOpenChange: (open: boolean) => void;
 }) {
   const timeZone = React.useContext(TaskTimeZoneContext);
   const [copied, setCopied] = React.useState(false);
   const meta = node ? (typeMeta[viewKind(node)] ?? typeMeta.intent) : null;
   const Icon = meta?.icon;
-  const status = node && isUnverifiedFact(node) ? t("Unverified") : node?.state;
-  const raw = node ? JSON.stringify(node, null, 2) : "";
-  const memberIds = node ? digestMemberIds(node) : [];
-  const members = memberIds.map((id) => nodesById.get(id)).filter((m): m is TaskNode => !!m);
+  const detailedNode = node && isDetailedNode(node) ? node : null;
+  const unverified = node && (isDetailedNode(node) ? isUnverifiedFact(node) : node.unverified);
+  const status = unverified ? t("Unverified") : node?.state;
+  const raw = detailedNode ? JSON.stringify(detailedNode, null, 2) : "";
+  const memberIds =
+    node?.type === "digest"
+      ? detailedNode
+        ? digestMemberIds(detailedNode)
+        : (coveredIdsByDigest.get(node.id) ?? [])
+      : [];
+  const members = memberIds.map((id) => nodesById.get(id)).filter((m): m is GraphNode => !!m);
+  const memberCount = Math.max(memberIds.length, node && !isDetailedNode(node) ? (node.member_count ?? 0) : 0);
   const sessionHref = node ? sessionDeepLink(node, taskId) : null;
 
   const copy = () => {
@@ -524,9 +543,11 @@ function NodeDetailSheet({
                   <DetailRow label={t("Priority")}>
                     <span className="tabular-nums">{node.priority}</span>
                   </DetailRow>
-                  <DetailRow label={t("Source")}>
-                    <span className="font-mono text-xs">{node.origin}</span>
-                  </DetailRow>
+                  {detailedNode && (
+                    <DetailRow label={t("Source")}>
+                      <span className="font-mono text-xs">{detailedNode.origin}</span>
+                    </DetailRow>
+                  )}
                   {node.inherited && node.source_task_id && (
                     <DetailRow label={t("Source task")}>
                       <span className="font-mono text-xs">
@@ -572,7 +593,7 @@ function NodeDetailSheet({
                     )}
                     <section className="border-t pt-3">
                       <h4 className="text-muted-foreground mb-1.5 text-xs font-medium">
-                        {t("Compressed nodes ({count})", { count: memberIds.length })}
+                        {t("Compressed nodes ({count})", { count: memberCount })}
                       </h4>
                       <div className="flex flex-col gap-1.5">
                         {members.map((m) => {
@@ -604,10 +625,10 @@ function NodeDetailSheet({
                             </button>
                           );
                         })}
-                        {members.length < memberIds.length && (
+                        {members.length < memberCount && (
                           <span className="text-muted-foreground text-[10px]">
                             {t("{count} more member nodes not loaded with the current graph", {
-                              count: memberIds.length - members.length,
+                              count: memberCount - members.length,
                             })}
                           </span>
                         )}
@@ -616,21 +637,23 @@ function NodeDetailSheet({
                   </>
                 )}
 
-                <section className="border-t pt-3">
-                  <div className="mb-1.5 flex items-center justify-between">
-                    <h4 className="text-muted-foreground text-xs font-medium">{t("Raw data")}</h4>
-                    <button
-                      type="button"
-                      onClick={copy}
-                      className="text-muted-foreground hover:text-foreground text-xs transition-colors"
-                    >
-                      {copied ? t("Copied") : t("Copy")}
-                    </button>
-                  </div>
-                  <pre className="bg-muted/50 text-foreground max-w-full overflow-hidden rounded-md border p-3 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap">
-                    {raw}
-                  </pre>
-                </section>
+                {detailedNode && (
+                  <section className="border-t pt-3">
+                    <div className="mb-1.5 flex items-center justify-between">
+                      <h4 className="text-muted-foreground text-xs font-medium">{t("Raw data")}</h4>
+                      <button
+                        type="button"
+                        onClick={copy}
+                        className="text-muted-foreground hover:text-foreground text-xs transition-colors"
+                      >
+                        {copied ? t("Copied") : t("Copy")}
+                      </button>
+                    </div>
+                    <pre className="bg-muted/50 text-foreground max-w-full overflow-hidden rounded-md border p-3 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap">
+                      {raw}
+                    </pre>
+                  </section>
+                )}
               </div>
             </ScrollArea>
           </>
@@ -649,17 +672,24 @@ function ExplorationGraphInner({
   taskId,
   emptyHint = t("No exploration data"),
 }: {
-  nodes: TaskNode[];
+  nodes: GraphNode[];
   edges: Edge[];
   taskId?: string;
   emptyHint?: string;
 }) {
   const [rfNodes, setRfNodes, onNodesChange] = useNodesState<ExploreRFNode>([]);
   const [rfEdges, setRfEdges, onEdgesChange] = useEdgesState<RFEdge>([]);
-  const [selected, setSelected] = React.useState<TaskNode | null>(null);
+  const [selected, setSelected] = React.useState<GraphNode | null>(null);
   // Full node index (incl. folded members) so the digest drawer can resolve
   // covered members even though they are not rendered on the canvas.
   const nodesById = React.useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
+  const coveredIdsByDigest = React.useMemo(() => {
+    const ids = new Map<string, string[]>();
+    for (const edge of edges) {
+      if (edge.rel === "covers") pushMap(ids, edge.src, edge.dst);
+    }
+    return ids;
+  }, [edges]);
   // Collapsed view: folded members removed, their edges rewired onto the digest.
   const { viewNodes, viewEdges } = React.useMemo(() => collapseDigestGraph(nodes, edges), [nodes, edges]);
   const isEmpty = viewNodes.length === 0;
@@ -771,6 +801,7 @@ function ExplorationGraphInner({
       <NodeDetailSheet
         node={selected}
         nodesById={nodesById}
+        coveredIdsByDigest={coveredIdsByDigest}
         taskId={taskId}
         onSelect={setSelected}
         onOpenChange={(o) => !o && setSelected(null)}
@@ -788,7 +819,7 @@ export function ExplorationGraph({
   emptyHint,
   taskId,
 }: {
-  nodes: TaskNode[];
+  nodes: GraphNode[];
   edges: Edge[];
   className?: string;
   emptyHint?: string;

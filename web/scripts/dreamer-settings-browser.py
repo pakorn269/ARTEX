@@ -14,6 +14,7 @@ with sync_playwright() as p:
         context = browser.new_context(viewport={'width': width, 'height': 900})
         context.add_init_script("localStorage.setItem('artex_token','x.eyJzdWIiOiJmaXh0dXJlIn0.x');localStorage.setItem('artex.locale','en')")
         replies, writes, pending, errors = [503], [], [], []
+        legacy_graph = False
 
         def mock(route):
             path = urlparse(route.request.url).path.removeprefix('/api/')
@@ -38,8 +39,11 @@ with sync_playwright() as p:
                 data = {'id': path[-1], 'name': 'Memory fixture', 'status': 'paused', 'paused': True,
                         'tokens': {}, 'findings': {}, 'llm_profile_ids': [], 'source_task_ids': [], 'company_ids': []}
             elif path == 'exploration/graph':
-                node = {'id': '42', 'type': 'fact', 'origin': 'dreamer', 'state': 'confirmed', 'priority': 5,
-                        'ts': '2026-01-01T00:00:00Z', 'payload': '{"summary":"Example note","provenance":"unverified"}'}
+                node = {'id': '42', 'type': 'fact', 'state': 'confirmed', 'priority': 5, 'ts': '2026-01-01T00:00:00Z'}
+                if legacy_graph:
+                    node.update(origin='dreamer', payload='{"summary":"Example note","provenance":"unverified"}')
+                else:
+                    node['unverified'] = True
                 data = {'nodes': [node], 'edges': []}
             elif path.endswith('profiles') or path in ['tasks', 'agents', 'task-categories']:
                 data = []
@@ -132,11 +136,14 @@ with sync_playwright() as p:
         assert writes == [(True, '0'), (True, '0'), (False, '1'), (True, '2'),
                           (True, '4'), (False, '5'), (True, '6')], writes
 
-        page.goto(detail + 'graph')
-        page.get_by_text('Example note', exact=True).click()
-        dialog = page.get_by_role('dialog')
-        expect(dialog.get_by_text('Unverified', exact=True)).to_be_visible()
-        expect(dialog.get_by_text('confirmed', exact=True)).to_have_count(0)
+        for legacy_graph in (False, True):
+            page.goto(detail + 'graph')
+            page.locator('.react-flow__node-explore[data-id="42"]').click()
+            dialog = page.get_by_role('dialog')
+            expect(dialog.get_by_text('Unverified', exact=True)).to_be_visible()
+            expect(dialog.get_by_text('confirmed', exact=True)).to_have_count(0)
+            expect(page.get_by_text('Example note', exact=True)).to_have_count(0)
+            expect(dialog.get_by_text('Raw data', exact=True)).to_have_count(0)
         assert not errors, errors
         results.append({'width': width, 'passed': True, 'checks': 'settings, save recovery, revisions, task switch, graph status, layout'})
         context.close()

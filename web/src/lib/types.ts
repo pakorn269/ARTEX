@@ -500,6 +500,15 @@ export interface TaskNode {
   delete_reason?: string; // deletion reason when the intent is soft-deleted (state='deleted')
 }
 
+// /exploration/graph is a topology view, not an evidence export.
+export type ExplorationGraphNode = Pick<
+  TaskNode,
+  "id" | "type" | "state" | "priority" | "ts" | "source_task_id" | "inherited"
+> & {
+  unverified?: boolean;
+  member_count?: number;
+};
+
 // One broadcast board page: nodes paginated by creation order + the edges involved on this
 // page + the nodes at the other ends (refs, indexed by id), so each broadcast can say "where it came from, what it produced" without pulling the whole graph.
 export interface ExplorationNodePage {
