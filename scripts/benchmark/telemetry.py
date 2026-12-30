@@ -479,12 +479,14 @@ def collect_task_telemetry(
     fact_assets_map: dict[str, list[dict[str, Any]]] = {}
     facts_total_reported: int | None = None
     facts_truncated = False
+    facts_payload_available = False
     first_facts, err_facts = _safe_get(
         api,
         f"/api/exploration/nodes?task={urllib.parse.quote(tid, safe='')}&kind=fact&size={_FACT_PAGE_SIZE}&page=1",
     )
     if err_facts is None and isinstance(first_facts, dict) and isinstance(first_facts.get("items"), list):
         endpoints["facts"] = "ok"
+        facts_payload_available = True
         fact_nodes.extend(x for x in first_facts["items"] if isinstance(x, dict))
         facts_total_reported = _as_int(first_facts.get("total"))
         if isinstance(first_facts.get("assets"), dict):
@@ -616,6 +618,9 @@ def collect_task_telemetry(
                 ]
                 endpoints["facts"] = "fallback_graph"
                 unavailable.pop("facts", None)
+                # The current graph endpoint returns topology only (no payloads), so
+                # payload-derived discovery metrics must be marked incomplete.
+                facts_payload_available = any("payload" in n for n in g_nodes)
                 if graph_capped:
                     facts_truncated = True
             if endpoints["intents"] == "unavailable":
@@ -763,7 +768,7 @@ def collect_task_telemetry(
             _add_surface_term(label)
 
     # Extract surface & fact-kind breakdown from fact nodes
-    for node in fact_nodes:
+    for node in fact_nodes if facts_payload_available else []:
         payload = _parse_node_payload(node.get("payload"))
         fkind = _classify_fact_kind(node, payload)
         if fkind in facts_by_kind:
@@ -907,6 +912,7 @@ def collect_task_telemetry(
 
     observations_incomplete = bool(
         facts_truncated
+        or not facts_payload_available
         or surface_samples_truncated
         or frontier_capped
         or frontier_omitted
@@ -921,6 +927,7 @@ def collect_task_telemetry(
         "facts_total": facts_total,
         "facts_sampled": len(fact_nodes),
         "facts_truncated": facts_truncated,
+        "facts_payload_available": facts_payload_available,
         "surface_samples_truncated": surface_samples_truncated,
         "observations_incomplete": observations_incomplete,
         "facts_by_kind": all_fact_kinds,

@@ -37,6 +37,7 @@ const thaiRequiredPaths = [
   "src/app/(auth)/",
   "src/app/(main)/dashboard/",
   "src/app/(main)/_components/sidebar/",
+  "src/navigation/sidebar/",
   "src/components/read-error-notice.tsx",
   "src/lib/finding-report.ts",
 ];

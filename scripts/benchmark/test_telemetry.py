@@ -367,6 +367,28 @@ class CollectTelemetryTests(unittest.TestCase):
         self.assertEqual(tel["execution"]["total_intents"], 2)
         self.assertEqual(tel["execution"]["dead_end_intents"], 1)
 
+    def test_topology_only_graph_fallback_marks_payload_metrics_incomplete(self):
+        api = FakeApi({
+            "/api/exploration/graph?task=10": {
+                "nodes": [
+                    {"id": "1", "type": "fact", "state": "confirmed", "priority": 1},
+                    {"id": "2", "type": "intent", "state": "done"},
+                    {"id": "3", "type": "intent", "state": "exhausted"},
+                ],
+                "edges": [],
+            },
+        })
+        tel = telemetry.collect_task_telemetry(
+            api, 10, findings=[], task_detail={"id": "10", "status": "done"}
+        )
+        self.assertEqual(tel["endpoints"]["facts"], "fallback_graph")
+        self.assertEqual(tel["endpoints"]["intents"], "fallback_graph")
+        self.assertFalse(tel["discovery"]["facts_payload_available"])
+        self.assertTrue(tel["discovery"]["observations_incomplete"])
+        self.assertFalse(any(tel["discovery"]["facts_by_kind"].values()))
+        self.assertEqual(tel["execution"]["total_intents"], 2)
+        self.assertEqual(tel["execution"]["dead_end_intents"], 1)
+
     def test_paginates_fact_nodes_across_multiple_pages(self):
         page1_items = [{"id": str(i), "type": "fact", "state": "confirmed", "payload": json.dumps({"summary": f"fact {i}"})} for i in range(200)]
         page2_items = [{"id": "200", "type": "fact", "state": "confirmed", "payload": json.dumps({"subtype": "gate_constant", "summary": "late gate"})}]

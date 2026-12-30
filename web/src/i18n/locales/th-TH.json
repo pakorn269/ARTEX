@@ -1,4 +1,6 @@
 {
+  "LLM": "LLM",
+  "MCP": "MCP",
   "Brave Search API Key": "คีย์ API สำหรับค้นหาของ Brave",
   "Tavily Search API Key": "คีย์ API สำหรับค้นหาของ Tavily",
   "Custom gateway headers (optional)": "ส่วนหัวเกตเวย์ที่กำหนดเอง (ไม่บังคับ)",
