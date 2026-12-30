@@ -460,6 +460,39 @@ class CollectTelemetryTests(unittest.TestCase):
         )
         self.assertEqual(c["bucket"], "unknown")
 
+    def test_origin_facts_do_not_count_as_discovery_evidence(self):
+        self.assertFalse(telemetry._node_has_usable_payload({"payload": {"provenance": "unverified"}}))
+        self.assertFalse(
+            telemetry._node_has_usable_payload({"payload": json.dumps({"provenance": "unverified"})})
+        )
+        origin = {
+            "id": "1",
+            "type": "fact",
+            "state": "origin",
+            "payload": json.dumps(
+                {"subtype": "gate_constant", "summary": "Task origin: Cloudflare WAF; Goal: test"}
+            ),
+        }
+        payloadless = {"id": "2", "type": "fact", "state": "confirmed"}
+        cases = [
+            ([origin], {"id": "GT-FLAG", "components": []}, "surface_missed"),
+            ([origin, payloadless], {"id": "GT-FLAG", "components": []}, "unknown"),
+        ]
+        for nodes, gt, expected in cases:
+            with self.subTest(nodes=nodes):
+                api = FakeApi({
+                    "/api/exploration/graph?task=16": {"nodes": nodes, "edges": []},
+                    "/api/tasks/16/coverage-graph": {"nodes": [], "edges": []},
+                })
+                tel = telemetry.collect_task_telemetry(
+                    api, 16, findings=[], task_detail={"id": "16", "status": "done"}
+                )
+                self.assertEqual(tel["discovery"]["facts_discovery_with_payload"], 0)
+                c = telemetry.classify_failure(
+                    gt, telemetry=tel, terminal_status="done", drost_flag_found=False
+                )
+                self.assertEqual(c["bucket"], expected)
+
     def test_empty_serialized_payloads_are_not_usable(self):
         self.assertTrue(telemetry._node_has_usable_payload({"payload": "legacy plain summary"}))
         self.assertFalse(telemetry._node_has_usable_payload({"payload": {"summary": "   "}}))

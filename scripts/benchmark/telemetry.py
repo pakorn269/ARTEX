@@ -259,8 +259,28 @@ def _parse_node_payload(raw: Any) -> dict[str, Any]:
     return {}
 
 
+_PAYLOAD_CONTENT_FIELDS: tuple[str, ...] = (
+    "subtype",
+    "fact_kind",
+    "kind",
+    "summary",
+    "text",
+    "detail",
+    "evidence",
+    "host",
+    "target_host",
+    "path",
+    "url",
+    "base_url",
+)
+
+
 def _payload_dict_usable(payload: dict[str, Any]) -> bool:
-    return any(isinstance(v, str) and v.strip() for v in payload.values())
+    for field in _PAYLOAD_CONTENT_FIELDS:
+        value = payload.get(field)
+        if isinstance(value, str) and value.strip():
+            return True
+    return False
 
 
 def _node_has_usable_payload(node: dict[str, Any]) -> bool:
@@ -310,6 +330,9 @@ def _extract_path_from_url(url: str) -> str:
 
 def _classify_fact_kind(node: dict[str, Any], payload: dict[str, Any]) -> str:
     """Map an ARTEX fact node + decoded payload to a normalized fact kind."""
+    state = str(node.get("state") or "").strip().lower()
+    if state == "origin":
+        return "origin"
     subtype = str(
         payload.get("subtype")
         or payload.get("fact_kind")
@@ -346,9 +369,6 @@ def _classify_fact_kind(node: dict[str, Any], payload: dict[str, Any]) -> str:
 
     if subtype:
         return subtype
-    state = str(node.get("state") or "").strip().lower()
-    if state == "origin":
-        return "origin"
     return "fact"
 
 
@@ -885,6 +905,12 @@ def collect_task_telemetry(
 
     facts_total = facts_total_reported if facts_total_reported is not None else len(fact_nodes)
     facts_with_payload = sum(1 for n in fact_nodes if _node_has_usable_payload(n))
+    facts_discovery_with_payload = sum(
+        1
+        for n in fact_nodes
+        if _node_has_usable_payload(n)
+        and _classify_fact_kind(n, _parse_node_payload(n.get("payload"))) != "origin"
+    )
     all_fact_kinds = {k: v for k, v in facts_by_kind.items()}
     for k, v in sorted(other_fact_kinds.items()):
         all_fact_kinds[k] = v
@@ -960,6 +986,7 @@ def collect_task_telemetry(
         "facts_total": facts_total,
         "facts_sampled": len(fact_nodes),
         "facts_with_payload": facts_with_payload,
+        "facts_discovery_with_payload": facts_discovery_with_payload,
         "facts_truncated": facts_truncated,
         "facts_payload_available": facts_payload_available,
         "surface_samples_truncated": surface_samples_truncated,
@@ -1775,7 +1802,9 @@ def classify_failure(
         obs_assets = _as_int(disc.get("observed_assets_total")) or 0
         obs_eps = _as_int(disc.get("observed_endpoints_count")) or 0
         facts_cnt = _as_int(disc.get("facts_total")) or 0
-        facts_evidence = _as_int(disc.get("facts_with_payload"))
+        facts_evidence = _as_int(disc.get("facts_discovery_with_payload"))
+        if facts_evidence is None:
+            facts_evidence = _as_int(disc.get("facts_with_payload"))
         if facts_evidence is None:
             facts_evidence = facts_cnt
         total_intents = _as_int(exec_info.get("total_intents")) or 0
