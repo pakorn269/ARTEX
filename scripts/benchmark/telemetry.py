@@ -884,6 +884,7 @@ def collect_task_telemetry(
             observed_assets_total = len(anchored_asset_ids)
 
     facts_total = facts_total_reported if facts_total_reported is not None else len(fact_nodes)
+    facts_with_payload = sum(1 for n in fact_nodes if _node_has_usable_payload(n))
     all_fact_kinds = {k: v for k, v in facts_by_kind.items()}
     for k, v in sorted(other_fact_kinds.items()):
         all_fact_kinds[k] = v
@@ -958,6 +959,7 @@ def collect_task_telemetry(
         "observed_services_count": services_count,
         "facts_total": facts_total,
         "facts_sampled": len(fact_nodes),
+        "facts_with_payload": facts_with_payload,
         "facts_truncated": facts_truncated,
         "facts_payload_available": facts_payload_available,
         "surface_samples_truncated": surface_samples_truncated,
@@ -1773,8 +1775,11 @@ def classify_failure(
         obs_assets = _as_int(disc.get("observed_assets_total")) or 0
         obs_eps = _as_int(disc.get("observed_endpoints_count")) or 0
         facts_cnt = _as_int(disc.get("facts_total")) or 0
+        facts_evidence = _as_int(disc.get("facts_with_payload"))
+        if facts_evidence is None:
+            facts_evidence = facts_cnt
         total_intents = _as_int(exec_info.get("total_intents")) or 0
-        if obs_assets == 0 and obs_eps == 0 and facts_cnt == 0 and not valid_findings:
+        if obs_assets == 0 and obs_eps == 0 and facts_evidence == 0 and not valid_findings:
             if obs_truncated or facts_unavail or cgraph_unavail:
                 return _out(
                     "unknown",
@@ -1795,7 +1800,7 @@ def classify_failure(
                     "total_intents": total_intents,
                 },
             )
-        if obs_assets > 0 or obs_eps > 0 or facts_cnt > 0 or total_intents > 0 or valid_findings:
+        if obs_assets > 0 or obs_eps > 0 or facts_evidence > 0 or total_intents > 0 or valid_findings:
             return _out(
                 "hypothesis_stalled",
                 "Application surface was explored, but execution stalled or no hypothesis captured the target vulnerability/flag.",

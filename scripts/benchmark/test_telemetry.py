@@ -439,6 +439,27 @@ class CollectTelemetryTests(unittest.TestCase):
                 c = telemetry.classify_failure(_sample_gt(), telemetry=tel, terminal_status="done")
                 self.assertEqual(c["bucket"], "unknown")
 
+    def test_topology_only_fallback_with_empty_components_is_unknown(self):
+        api = FakeApi({
+            "/api/exploration/graph?task=15": {
+                "nodes": [{"id": "1", "type": "fact", "state": "confirmed"}],
+                "edges": [],
+            },
+            "/api/tasks/15/coverage-graph": {"nodes": [], "edges": []},
+        })
+        tel = telemetry.collect_task_telemetry(
+            api, 15, findings=[], task_detail={"id": "15", "status": "done"}
+        )
+        self.assertEqual(tel["discovery"]["facts_with_payload"], 0)
+        self.assertTrue(tel["discovery"]["observations_incomplete"])
+        c = telemetry.classify_failure(
+            {"id": "GT-FLAG", "components": []},
+            telemetry=tel,
+            terminal_status="done",
+            drost_flag_found=False,
+        )
+        self.assertEqual(c["bucket"], "unknown")
+
     def test_empty_serialized_payloads_are_not_usable(self):
         self.assertTrue(telemetry._node_has_usable_payload({"payload": "legacy plain summary"}))
         self.assertFalse(telemetry._node_has_usable_payload({"payload": {"summary": "   "}}))
