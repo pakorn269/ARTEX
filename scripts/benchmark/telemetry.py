@@ -259,6 +259,31 @@ def _parse_node_payload(raw: Any) -> dict[str, Any]:
     return {}
 
 
+def _payload_dict_usable(payload: dict[str, Any]) -> bool:
+    return any(isinstance(v, str) and v.strip() for v in payload.values())
+
+
+def _node_has_usable_payload(node: dict[str, Any]) -> bool:
+    raw = node.get("payload")
+    if isinstance(raw, dict):
+        return _payload_dict_usable(raw)
+    if isinstance(raw, str):
+        s = raw.strip()
+        if not s:
+            return False
+        try:
+            parsed = json.loads(s)
+        except ValueError:
+            # Preserve legitimate legacy plain-text summaries.
+            return True
+        if isinstance(parsed, dict):
+            return _payload_dict_usable(parsed)
+        if isinstance(parsed, str):
+            return bool(parsed.strip())
+        return False
+    return False
+
+
 def _extract_host_from_url(url: str) -> str:
     if not url or not isinstance(url, str):
         return ""
@@ -486,7 +511,6 @@ def collect_task_telemetry(
     )
     if err_facts is None and isinstance(first_facts, dict) and isinstance(first_facts.get("items"), list):
         endpoints["facts"] = "ok"
-        facts_payload_available = True
         fact_nodes.extend(x for x in first_facts["items"] if isinstance(x, dict))
         facts_total_reported = _as_int(first_facts.get("total"))
         if isinstance(first_facts.get("assets"), dict):
@@ -618,9 +642,6 @@ def collect_task_telemetry(
                 ]
                 endpoints["facts"] = "fallback_graph"
                 unavailable.pop("facts", None)
-                # The current graph endpoint returns topology only (no payloads), so
-                # payload-derived discovery metrics must be marked incomplete.
-                facts_payload_available = any("payload" in n for n in g_nodes)
                 if graph_capped:
                     facts_truncated = True
             if endpoints["intents"] == "unavailable":
@@ -633,6 +654,15 @@ def collect_task_telemetry(
                 unavailable.pop("intents", None)
                 if graph_capped:
                     intents_truncated = True
+
+    if endpoints.get("facts") == "ok":
+        facts_payload_available = all(_node_has_usable_payload(n) for n in fact_nodes)
+    elif endpoints.get("facts") == "fallback_graph":
+        # Complete fact data requires a usable payload on every fact node; the
+        # topology-only graph fallback has none, so payload metrics are incomplete.
+        facts_payload_available = bool(fact_nodes) and all(
+            _node_has_usable_payload(n) for n in fact_nodes
+        )
 
     # 6. Coverage, Coverage Frontier, Coverage Graph
     raw_cov, err_cov = _safe_get(api, f"/api/tasks/{urllib.parse.quote(tid, safe='')}/coverage")
@@ -768,7 +798,9 @@ def collect_task_telemetry(
             _add_surface_term(label)
 
     # Extract surface & fact-kind breakdown from fact nodes
-    for node in fact_nodes if facts_payload_available else []:
+    for node in fact_nodes:
+        if not _node_has_usable_payload(node):
+            continue
         payload = _parse_node_payload(node.get("payload"))
         fkind = _classify_fact_kind(node, payload)
         if fkind in facts_by_kind:

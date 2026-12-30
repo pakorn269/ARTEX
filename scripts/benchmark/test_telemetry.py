@@ -389,6 +389,79 @@ class CollectTelemetryTests(unittest.TestCase):
         self.assertEqual(tel["execution"]["total_intents"], 2)
         self.assertEqual(tel["execution"]["dead_end_intents"], 1)
 
+    def test_mixed_graph_payloads_skip_missing_facts_and_classify_unknown(self):
+        api = FakeApi({
+            "/api/exploration/graph?task=12": {
+                "nodes": [
+                    {
+                        "id": "1",
+                        "type": "fact",
+                        "state": "confirmed",
+                        "payload": json.dumps({"subtype": "gate_constant", "summary": "gate"}),
+                    },
+                    {"id": "2", "type": "fact", "state": "confirmed"},
+                    {
+                        "id": "3",
+                        "type": "intent",
+                        "state": "done",
+                        "payload": json.dumps({"summary": "intent text"}),
+                    },
+                ],
+                "edges": [],
+            },
+            "/api/tasks/12/coverage-graph": {"nodes": [], "edges": []},
+        })
+        tel = telemetry.collect_task_telemetry(
+            api, 12, findings=[], task_detail={"id": "12", "status": "done"}
+        )
+        self.assertFalse(tel["discovery"]["facts_payload_available"])
+        self.assertTrue(tel["discovery"]["observations_incomplete"])
+        self.assertEqual(tel["discovery"]["key_fact_kinds"]["gate_constant"], 1)
+        self.assertFalse(
+            any(v for k, v in tel["discovery"]["facts_by_kind"].items() if k != "gate_constant")
+        )
+        c = telemetry.classify_failure(_sample_gt(), telemetry=tel, terminal_status="done")
+        self.assertEqual(c["bucket"], "unknown")
+
+    def test_empty_and_intent_only_graph_fallbacks_mark_discovery_incomplete(self):
+        for nodes in ([], [{"id": "2", "type": "intent", "state": "done"}]):
+            with self.subTest(nodes=nodes):
+                api = FakeApi({
+                    "/api/exploration/graph?task=13": {"nodes": nodes, "edges": []},
+                    "/api/tasks/13/coverage-graph": {"nodes": [], "edges": []},
+                })
+                tel = telemetry.collect_task_telemetry(
+                    api, 13, findings=[], task_detail={"id": "13", "status": "done"}
+                )
+                self.assertEqual(tel["endpoints"]["facts"], "fallback_graph")
+                self.assertFalse(tel["discovery"]["facts_payload_available"])
+                self.assertTrue(tel["discovery"]["observations_incomplete"])
+                c = telemetry.classify_failure(_sample_gt(), telemetry=tel, terminal_status="done")
+                self.assertEqual(c["bucket"], "unknown")
+
+    def test_empty_serialized_payloads_are_not_usable(self):
+        self.assertTrue(telemetry._node_has_usable_payload({"payload": "legacy plain summary"}))
+        self.assertFalse(telemetry._node_has_usable_payload({"payload": {"summary": "   "}}))
+        mixed = {"summary": "gate", "metadata": [0]}
+        self.assertTrue(telemetry._node_has_usable_payload({"payload": mixed}))
+        self.assertTrue(telemetry._node_has_usable_payload({"payload": json.dumps(mixed)}))
+        for payload in ("null", "[]", '""', '"   "', "{}", '{"summary":"   "}', "0", "false"):
+            with self.subTest(payload=payload):
+                api = FakeApi({
+                    "/api/exploration/graph?task=14": {
+                        "nodes": [{"id": "1", "type": "fact", "state": "confirmed", "payload": payload}],
+                        "edges": [],
+                    },
+                    "/api/tasks/14/coverage-graph": {"nodes": [], "edges": []},
+                })
+                tel = telemetry.collect_task_telemetry(
+                    api, 14, findings=[], task_detail={"id": "14", "status": "done"}
+                )
+                self.assertFalse(tel["discovery"]["facts_payload_available"])
+                self.assertTrue(tel["discovery"]["observations_incomplete"])
+                c = telemetry.classify_failure(_sample_gt(), telemetry=tel, terminal_status="done")
+                self.assertEqual(c["bucket"], "unknown")
+
     def test_paginates_fact_nodes_across_multiple_pages(self):
         page1_items = [{"id": str(i), "type": "fact", "state": "confirmed", "payload": json.dumps({"summary": f"fact {i}"})} for i in range(200)]
         page2_items = [{"id": "200", "type": "fact", "state": "confirmed", "payload": json.dumps({"subtype": "gate_constant", "summary": "late gate"})}]
